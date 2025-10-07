@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+</head>
+<body>
+    <h1>Welcome to the Dashboard</h1>
+    <p>This is a simple dashboard page.</p>
+    <figure>
+    <div id="stream-container" class="image-container">
+        <a id="save-still" href="#" class="button save" download="capture.jpg">Save</a>
+        <div class="close" id="close-stream">×</div>
+
+        <!-- Use crossorigin and keep the same src you already have -->
+        <img id="stream" src="http://10.27.37.54:81/stream" crossorigin="anonymous">
+        <canvas id="capture-canvas" style="display:none"></canvas>
+    </div>
+</figure>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const baseHost = document.location.origin;
+  // Use same-origin proxy instead of baseHost + ':81'
+  const streamUrl = baseHost + '/camera-proxy';
+
+  // ...existing code...
+
+  const startStream = () => {
+    // if your proxy forwards the exact /stream path, use `${streamUrl}/stream`
+    // if your proxy returns the stream at its root, use streamUrl
+    view.src = `${streamUrl}`; 
+    show(viewContainer);
+    streamButton.innerHTML = 'Stop Stream';
+  }
+
+  // ...existing code...
+});
+</script>
+</body>
+</html>
