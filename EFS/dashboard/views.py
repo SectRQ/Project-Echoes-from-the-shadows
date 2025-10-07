@@ -11,7 +11,7 @@ def stream_proxy(request):
     """Proxy the camera stream so the browser avoids CORS/mixed-content issues."""
     camera_url = 'http://10.27.37.54:81/stream'  # full camera stream path
     try:
-        resp = requests.get(camera_url, stream=True, timeout=15)
+        resp = requests.get(camera_url, stream=True, timeout=5)
     except requests.exceptions.RequestException as exc:
         return HttpResponse(f'Unable to reach camera: {exc}', status=502)
 

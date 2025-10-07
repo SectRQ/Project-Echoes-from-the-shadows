@@ -1,3 +1,4 @@
+<!-- ...existing code... -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,23 +19,95 @@
         <canvas id="capture-canvas" style="display:none"></canvas>
     </div>
 </figure>
+
+<section id="buttons">
+    <button id="get-still">Get Still</button>
+    <button id="toggle-stream">Start Stream</button>
+</section>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const baseHost = document.location.origin;
-  // Use same-origin proxy instead of baseHost + ':81'
   const streamUrl = baseHost + '/camera-proxy';
 
-  // ...existing code...
+  const view = document.getElementById('stream');
+  const viewContainer = document.getElementById('stream-container');
+  const canvas = document.getElementById('capture-canvas');
+  const saveLink = document.getElementById('save-still');
+  const getStillBtn = document.getElementById('get-still');
+  const toggleBtn = document.getElementById('toggle-stream');
+  const closeBtn = document.getElementById('close-stream');
 
-  const startStream = () => {
-    // if your proxy forwards the exact /stream path, use `${streamUrl}/stream`
-    // if your proxy returns the stream at its root, use streamUrl
-    view.src = `${streamUrl}`; 
+  let streaming = false;
+
+  // Start hidden and remove any direct src so we control loading via JS
+  viewContainer.style.display = 'none';
+  view.removeAttribute('src');
+
+  function show(container) { container.style.display = ''; }
+  function hide(container) { container.style.display = 'none'; }
+
+  function startStream() {
+    view.src = streamUrl;
     show(viewContainer);
-    streamButton.innerHTML = 'Stop Stream';
+    toggleBtn.textContent = 'Stop Stream';
+    streaming = true;
   }
 
-  // ...existing code...
+  function stopStream() {
+    // Remove src to stop the browser from requesting the stream
+    view.removeAttribute('src');
+    hide(viewContainer);
+    toggleBtn.textContent = 'Start Stream';
+    streaming = false;
+  }
+
+  toggleBtn.addEventListener('click', function () {
+    if (streaming) stopStream(); else startStream();
+  });
+
+  getStillBtn.addEventListener('click', function () {
+    // If not streaming, briefly load the stream to get a frame
+    const wasStreaming = streaming;
+    if (!streaming) {
+      view.src = streamUrl;
+      // allow a short time for an initial frame; if your stream is fast you can reduce this
+    }
+
+    // Wait a tick to allow image to update
+    setTimeout(() => {
+      const width = view.naturalWidth || view.width || 640;
+      const height = view.naturalHeight || view.height || 480;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      try {
+        ctx.drawImage(view, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            alert('Could not capture image (empty blob).');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          saveLink.href = url;
+          saveLink.download = 'capture.jpg';
+          saveLink.click();
+          // clean up after a while
+          setTimeout(() => URL.revokeObjectURL(url), 15000);
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        alert('Unable to capture still image: ' + err);
+      } finally {
+        if (!wasStreaming) {
+          // stop the temporary stream load
+          view.removeAttribute('src');
+        }
+      }
+    }, 300); // adjust delay if needed depending on stream latency
+  });
+
+  closeBtn.addEventListener('click', stopStream);
 });
 </script>
 </body>
