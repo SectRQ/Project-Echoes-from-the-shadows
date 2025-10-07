@@ -1,0 +1,2 @@
+Gebruik een ARP -a request om de MAC-adressen van de camera's op te halen. 
+Vervolgens kijken welke ip-adressen er verbonden zijn met de MAC-adressen respectievelijk om die vervolgens op de webpagina te krijgen.

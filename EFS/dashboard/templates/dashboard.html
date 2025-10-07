@@ -1,30 +1,29 @@
-<!-- ...existing code... -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-</head>
-<body>
-    <h1>Welcome to the Dashboard</h1>
-    <p>This is a simple dashboard page.</p>
-    <figure>
-    <div id="stream-container" class="image-container">
-        <a id="save-still" href="#" class="button save" download="capture.jpg">Save</a>
-        <div class="close" id="close-stream">×</div>
+{% extends "index.html" %}
 
-        <!-- Use crossorigin and keep the same src you already have -->
-        <img id="stream" src="http://10.27.37.54:81/stream" crossorigin="anonymous">
-        <canvas id="capture-canvas" style="display:none"></canvas>
-    </div>
+{% block title %}Dashboard - EFS{% endblock %}
+
+{% block content %}
+<h2>Welcome to the Dashboard</h2>
+<p>This is a simple dashboard page.</p>
+
+<figure>
+  <div id="stream-container" class="image-container" style="display:none">
+      <div class="close" id="close-stream">×</div>
+
+      <!-- the stream will be set by JS -->
+      <img id="stream" crossorigin="anonymous" alt="camera stream">
+      <canvas id="capture-canvas" style="display:none"></canvas>
+  </div>
+
+  <figcaption style="margin-top:12px;">
+      <button id="toggle-stream" class="button">Start Stream</button>
+      <button id="get-still" class="button">Get Still</button>
+      <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
+  </figcaption>
 </figure>
+{% endblock %}
 
-<section id="buttons">
-    <button id="get-still">Get Still</button>
-    <button id="toggle-stream">Start Stream</button>
-</section>
-
+{% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const baseHost = document.location.origin;
@@ -104,11 +103,10 @@ document.addEventListener('DOMContentLoaded', function () {
           view.removeAttribute('src');
         }
       }
-    }, 300); // adjust delay if needed depending on stream latency
+    }, 300);
   });
 
   closeBtn.addEventListener('click', stopStream);
 });
 </script>
-</body>
-</html>
+{% endblock %}
