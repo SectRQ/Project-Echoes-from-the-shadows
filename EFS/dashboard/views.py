@@ -3,11 +3,9 @@ from django.http import HttpResponse, StreamingHttpResponse
 import requests
 from django.views.decorators.http import require_POST
 from django.conf import settings
-import subprocess
-import tempfile
-import os
+import os, sys, tempfile, subprocess
 from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to exempt; sample uses CSRF-safe fetch
-
+from pathlib import Path
 # Create your views here.
 
 def dashboard(request):
@@ -37,14 +35,45 @@ def scan_network(request):
     out_fd, out_path = tempfile.mkstemp(suffix='.txt')
     os.close(out_fd)
 
+    # Detect python executable: prefer .venv (Windows and Unix layout), fallback to sys.executable
+    venv_base = settings.BASE_DIR / '.venv'
+    candidates = [
+        venv_base / 'Scripts' / 'python.exe',  # Windows venv
+        venv_base / 'bin' / 'python',          # Unix venv
+        Path(sys.executable)                   # fallback: current interpreter
+    ]
+    python_path = None
+    for p in candidates:
+        try:
+            if p and Path(p).exists():
+                python_path = str(p)
+                break
+        except Exception:
+            continue
+
+    if not python_path:
+        # nothing acceptable found
+        return HttpResponse(
+            "Could not find a Python executable in .venv; please ensure .venv is created "
+            "or run the scan with a Python that has scapy installed.",
+            status=500,
+            content_type='text/plain'
+        )
+
+    # Escape double quotes for safe insertion
+    python_escaped = python_path.replace('"', '\\"')
+    script_escaped = script_path.replace('"', '\\"')
+    out_escaped = out_path.replace('"', '\\"')
+
     # Build a PowerShell Start-Process command that runs python and redirects output
     # This runs an elevated PowerShell that in turn runs python and redirects stdout/stderr
     # Note: this will trigger UAC and requires a human to accept elevation on Windows.
+    # Build an elevated Start-Process call that runs cmd.exe so shell redirection works.
     cmd_str = (
         "Start-Process -FilePath 'cmd.exe' "
-        "-ArgumentList '/c python \"{script}\" > \"{out}\" 2>&1' "
+        "-ArgumentList '/c \"{python}\" \"{script}\" > \"{out}\" 2>&1' "
         "-Verb RunAs -Wait"
-    ).format(script=script_path.replace('"', '\\"'), out=out_path.replace('"', '\\"'))
+    ).format(python=python_escaped, script=script_escaped, out=out_escaped)
 
     powershell_cmd = [
         "powershell.exe",
@@ -56,9 +85,7 @@ def scan_network(request):
 
     try:
         subprocess.run(powershell_cmd, check=True, shell=False)
-
     except subprocess.CalledProcessError as e:
-        # e.returncode may indicate user cancelled UAC or failure
         if os.path.exists(out_path):
             with open(out_path, 'r', encoding='utf-8', errors='replace') as f:
                 content = f.read()
