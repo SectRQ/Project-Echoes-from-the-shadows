@@ -1,11 +1,12 @@
 from django.shortcuts import render
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 import requests
 from django.views.decorators.http import require_POST
 from django.conf import settings
 import os, sys, tempfile, subprocess
 from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to exempt; sample uses CSRF-safe fetch
 from pathlib import Path
+import re
 # Create your views here.
 
 def dashboard(request):
@@ -103,4 +104,32 @@ def scan_network(request):
         except Exception:
             pass
 
-    return HttpResponse(content, content_type='text/plain')
+    # Try to parse the printed table (IP Address / MAC Address)
+    entries = []
+    try:
+        lines = [ln.rstrip() for ln in content.splitlines()]
+        # find header line "IP Address" and start after dashed separator
+        start = None
+        for i, ln in enumerate(lines):
+            if re.search(r'IP\s+Address', ln, re.I):
+                # next non-empty line (often the dashed separator) and then rows
+                start = i + 2
+                break
+        if start is not None:
+            for ln in lines[start:]:
+                if not ln.strip():
+                    continue
+                # break if looks like summary text
+                if re.search(r'No hosts found|Scan failed|Permission', ln, re.I):
+                    break
+                parts = ln.split()
+                if len(parts) >= 2:
+                    ip = parts[0]
+                    mac = parts[1]
+                    # basic ip/mac validation
+                    if re.match(r'^\d+\.\d+\.\d+\.\d+$', ip) and re.match(r'^[0-9A-Fa-f:.-]{7,}$', mac):
+                        entries.append({'ip': ip, 'mac': mac})
+    except Exception:
+        entries = []
+
+    return JsonResponse({'ok': True, 'output': content, 'entries': entries})

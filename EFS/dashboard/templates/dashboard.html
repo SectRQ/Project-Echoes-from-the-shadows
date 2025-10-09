@@ -20,14 +20,24 @@
       <button id="get-still" class="button">Get Still</button>
       <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
 
-      <!-- New network scan button -->
-      <button id="scan-network" class="button" style="margin-left:12px;">Scan Network</button>
+      <!-- removed inline Scan Network button from here (moved to the dedicated section) -->
   </figcaption>
 </figure>
+{% endblock %}
 
-<!-- area to show scan output -->
-<pre id="scan-output" style="display:none; white-space:pre-wrap; max-height:320px; overflow:auto; margin-top:12px; background:#f8f8f8; padding:8px; border-radius:4px;"></pre>
+{# moved scan UI outside of <main> into the after_main block so it displays prominently #}
+{% block after_main %}
+<section id="scan-section" style="max-width:1100px;margin:20px auto;">
+  <div class="container">
+    <h2 style="margin-top:0;margin-bottom:8px;">Network Scan Results</h2>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+      <button id="scan-network" class="button">Scan Network</button>
+      <div style="color:#666;font-size:0.95rem;">Note: UAC may appear on the host running the server</div>
+    </div>
 
+    <div id="scan-output" style="min-height:140px; white-space:pre-wrap; overflow:auto; padding:12px; background:#fff; border-radius:6px; border:1px solid #e9e9e9; font-family:monospace;"></div>
+  </div>
+</section>
 {% endblock %}
 
 {% block scripts %}
@@ -43,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const getStillBtn = document.getElementById('get-still');
   const toggleBtn = document.getElementById('toggle-stream');
   const closeBtn = document.getElementById('close-stream');
-  const scanBtn = document.getElementById('scan-network');
+  const scanBtn = document.getElementById('scan-network'); // still works — new button lives outside main
   const scanOut = document.getElementById('scan-output');
 
   let streaming = false;
@@ -53,28 +63,45 @@ document.addEventListener('DOMContentLoaded', function () {
     return v ? v.pop() : '';
   }
 
+  function renderTable(entries) {
+    if (!entries || entries.length === 0) return '<div>No hosts found.</div>';
+    let html = '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">IP Address</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">MAC Address</th></tr></thead><tbody>';
+    for (const e of entries) {
+      html += `<tr><td style="padding:6px;border-bottom:1px solid #eee">${e.ip}</td><td style="padding:6px;border-bottom:1px solid #eee">${e.mac}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    return html;
+  }
+
   scanBtn.addEventListener('click', async function () {
     scanBtn.disabled = true;
     scanBtn.textContent = 'Scanning...';
     scanOut.style.display = '';
-    scanOut.textContent = 'Starting scan (UAC may appear on the server host)...\n';
+    scanOut.innerHTML = '<div>Starting scan (UAC may appear on the server host)...</div>';
     try {
       const res = await fetch(baseHost + '/scan-network/', {
         method: 'POST',
         headers: {
           'X-CSRFToken': getCookie('csrftoken'),
-          'Accept': 'text/plain'
+          'Accept': 'application/json'
         }
       });
-      const text = await res.text();
-      scanOut.textContent = text;
+      const data = await res.json();
       if (!res.ok) {
+        scanOut.innerText = data.output || 'Scan failed';
         scanOut.style.color = 'crimson';
       } else {
+        // Prefer parsed table if available, otherwise show raw output
+        if (data.entries && data.entries.length) {
+          scanOut.innerHTML = renderTable(data.entries);
+        } else {
+          // show raw output preserving line breaks
+          scanOut.innerHTML = '<pre style="white-space:pre-wrap;margin:0;">' + (data.output || '') + '</pre>';
+        }
         scanOut.style.color = 'inherit';
       }
     } catch (err) {
-      scanOut.textContent += '\nRequest failed: ' + err;
+      scanOut.innerText += '\nRequest failed: ' + err;
       scanOut.style.color = 'crimson';
     } finally {
       scanBtn.disabled = false;
