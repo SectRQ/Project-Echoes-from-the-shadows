@@ -40,20 +40,23 @@ def scan_network(request):
     # Build a PowerShell Start-Process command that runs python and redirects output
     # This runs an elevated PowerShell that in turn runs python and redirects stdout/stderr
     # Note: this will trigger UAC and requires a human to accept elevation on Windows.
+    cmd_str = (
+        "Start-Process -FilePath 'cmd.exe' "
+        "-ArgumentList '/c python \"{script}\" > \"{out}\" 2>&1' "
+        "-Verb RunAs -Wait"
+    ).format(script=script_path.replace('"', '\\"'), out=out_path.replace('"', '\\"'))
+
     powershell_cmd = [
-        "powershell",
+        "powershell.exe",
         "-NoProfile",
         "-ExecutionPolicy", "Bypass",
         "-Command",
-        (
-            "Start-Process -FilePath 'powershell' -ArgumentList "
-            "\"-NoProfile -ExecutionPolicy Bypass -Command \\\"python '{script}' > '{out}' 2>&1\\\"\" "
-            "-Verb RunAs -Wait"
-        ).format(script=script_path.replace("'", "''"), out=out_path.replace("'", "''"))
+        cmd_str
     ]
 
     try:
         subprocess.run(powershell_cmd, check=True, shell=False)
+
     except subprocess.CalledProcessError as e:
         # e.returncode may indicate user cancelled UAC or failure
         if os.path.exists(out_path):
