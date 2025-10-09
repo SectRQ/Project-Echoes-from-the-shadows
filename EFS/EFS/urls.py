@@ -17,10 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from dashboard.views import dashboard
-from dashboard.views import dashboard, stream_proxy
+from dashboard.views import dashboard, stream_proxy, scan_network
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', dashboard, name='dashboard'),
     path('camera-proxy/', stream_proxy, name='camera-proxy'),
+    path('scan-network/', scan_network, name='scan-network'),
 ]

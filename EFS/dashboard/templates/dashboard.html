@@ -19,8 +19,15 @@
       <button id="toggle-stream" class="button">Start Stream</button>
       <button id="get-still" class="button">Get Still</button>
       <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
+
+      <!-- New network scan button -->
+      <button id="scan-network" class="button" style="margin-left:12px;">Scan Network</button>
   </figcaption>
 </figure>
+
+<!-- area to show scan output -->
+<pre id="scan-output" style="display:none; white-space:pre-wrap; max-height:320px; overflow:auto; margin-top:12px; background:#f8f8f8; padding:8px; border-radius:4px;"></pre>
+
 {% endblock %}
 
 {% block scripts %}
@@ -36,8 +43,44 @@ document.addEventListener('DOMContentLoaded', function () {
   const getStillBtn = document.getElementById('get-still');
   const toggleBtn = document.getElementById('toggle-stream');
   const closeBtn = document.getElementById('close-stream');
+  const scanBtn = document.getElementById('scan-network');
+  const scanOut = document.getElementById('scan-output');
 
   let streaming = false;
+
+  function getCookie(name) {
+    const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return v ? v.pop() : '';
+  }
+
+  scanBtn.addEventListener('click', async function () {
+    scanBtn.disabled = true;
+    scanBtn.textContent = 'Scanning...';
+    scanOut.style.display = '';
+    scanOut.textContent = 'Starting scan (UAC may appear on the server host)...\n';
+    try {
+      const res = await fetch(baseHost + '/scan-network/', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+          'Accept': 'text/plain'
+        }
+      });
+      const text = await res.text();
+      scanOut.textContent = text;
+      if (!res.ok) {
+        scanOut.style.color = 'crimson';
+      } else {
+        scanOut.style.color = 'inherit';
+      }
+    } catch (err) {
+      scanOut.textContent += '\nRequest failed: ' + err;
+      scanOut.style.color = 'crimson';
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.textContent = 'Scan Network';
+    }
+  });
 
   // Start hidden and remove any direct src so we control loading via JS
   viewContainer.style.display = 'none';
