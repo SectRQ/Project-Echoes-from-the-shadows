@@ -27,3 +27,7 @@
 • Te druk geplande weekenden.
 • Onduidelijke reacties en deadlines vanuit school.
 • Laag budget kan belemmerend werken.
+
+## Actiepunten op basis van onze retro
+ - Meer focussen op de context van ons project, inplaats van alleen technisch
+ - Betere afspraken maken rondom society 5.0 m.b.t. presentatie en aanwezigheid op locatie.
