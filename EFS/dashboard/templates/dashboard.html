@@ -19,7 +19,7 @@
       <canvas id="capture-canvas" style="display:none"></canvas>
   </div>
 
-  <figcaption style="margin-top:12px;">
+  <figcaption class="figcaption">
       <button id="toggle-stream" class="button">Start Stream</button>
       <button id="get-still" class="button">Get Still</button>
       <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
@@ -27,23 +27,22 @@
 </figure>
 {% endblock %}
 
-{# moved scan UI outside of <main> into the after_main block so it displays prominently #}
 {% block after_main %}
-<section id="scan-section" style="max-width:1100px;margin:20px auto; display:flex; gap:14px;">
-  <div class="container" style="flex:2;">
-    <h2 style="margin-top:0;margin-bottom:8px;">Network Scan Results</h2>
-    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+<section id="scan-section" class="scan-section">
+  <div class="container scan-container">
+    <h2 class="scan-title">Network Scan Results</h2>
+    <div class="scan-controls">
       <button id="scan-network" class="button">Scan Network</button>
-      <div style="color:#666;font-size:0.95rem;">Note: UAC may appear on the host running the server</div>
+      <div class="note">Note: UAC may appear on the host running the server</div>
     </div>
 
-    <div id="scan-output" style="min-height:140px; white-space:pre-wrap; overflow:auto; padding:12px; background:#fff; border-radius:6px; border:1px solid #e9e9e9; font-family:monospace;"></div>
+    <div id="scan-output" class="scan-output"></div>
   </div>
 
-  <!-- NEW: Saved hosts panel (side panel) -->
-  <aside class="container" style="flex:1; min-width:220px;">
-    <h3 style="margin-top:0;margin-bottom:8px;">Saved Hosts</h3>
-    <div id="saved-list" style="min-height:120px; background:#fff; padding:8px; border-radius:4px; border:1px solid #e9e9e9;"></div>
+  <!-- Saved hosts panel (side panel) -->
+  <aside class="container saved-aside">
+    <h3 class="saved-title">Saved Hosts</h3>
+    <div id="saved-list" class="saved-list-panel"></div>
   </aside>
 </section>
 {% endblock %}
