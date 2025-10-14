@@ -2,6 +2,10 @@
 {% load static %}
 {% block title %}Dashboard - EFS{% endblock %}
 
+{% block head_extra %}
+<link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
 <h2>Welcome to the Dashboard</h2>
 <p>This is a simple dashboard page.</p>

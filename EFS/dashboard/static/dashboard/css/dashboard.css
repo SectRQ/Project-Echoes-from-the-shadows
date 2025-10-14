@@ -1,0 +1,18 @@
+.scan-table { border-collapse: collapse; width: 100%; }
+.scan-table th, .scan-table td { text-align: left; padding: 6px; border-bottom: 1px solid #eee; }
+.scan-table thead th { border-bottom: 1px solid #ddd; font-weight: 600; }
+.td-action { text-align: right; }
+.ip-link { color: inherit; text-decoration: none; }
+.no-hosts, .no-saved { color: #666; }
+
+.saved-list { list-style: none; padding: 0; margin: 0; }
+.saved-item { padding: 6px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+.saved-info { display: inline-block; }
+.saved-ip { display: block; }
+.saved-mac { font-family: monospace; color: #666; font-size: 0.9rem; }
+.saved-actions .remove-saved { background: #ff4d4f; border: 0; color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+.saved-controls { margin-top: 8px; }
+.clear-btn { background: #999; border: 0; color: #fff; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+
+/* existing global .button style is in index.html; replicate or override minimal parts here if needed */
+.button { padding: 8px 12px; border: 0; background: #1976d2; color: #fff; border-radius: 4px; cursor: pointer; }

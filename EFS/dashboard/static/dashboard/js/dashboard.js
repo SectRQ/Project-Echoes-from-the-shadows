@@ -23,14 +23,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function renderTable(entries) {
-    if (!entries || entries.length === 0) return '<div>No hosts found.</div>';
-    let html = '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">IP Address</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">MAC Address</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd"></th></tr></thead><tbody>';
+    if (!entries || entries.length === 0) return '<div class="no-hosts">No hosts found.</div>';
+    let html = '<table class="scan-table"><thead><tr><th>IP Address</th><th>MAC Address</th><th></th></tr></thead><tbody>';
     for (const e of entries) {
       const ip = e.ip;
       const mac = e.mac;
       const href = 'http://' + ip + '/';
-      // Add a "Save" button with data attributes
-      html += `<tr><td style="padding:6px;border-bottom:1px solid #eee"><a href="${href}" target="_blank" rel="noopener noreferrer">${ip}</a></td><td style="padding:6px;border-bottom:1px solid #eee">${mac}</td><td style="padding:6px;border-bottom:1px solid #eee"><button class="button save-btn" data-ip="${ip}" data-mac="${mac}">Save</button></td></tr>`;
+      html += `<tr><td class="td-ip"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer">${ip}</a></td><td class="td-mac">${mac}</td><td class="td-action"><button class="button save-btn" data-ip="${ip}" data-mac="${mac}">Save</button></td></tr>`;
     }
     html += '</tbody></table>';
     return html;
@@ -53,14 +52,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const list = loadSaved();
     if (!savedList) return;
     if (!list.length) {
-      savedList.innerHTML = '<div style="color:#666">No saved hosts.</div>';
+      savedList.innerHTML = '<div class="no-saved">No saved hosts.</div>';
       return;
     }
-    let html = '<ul style="list-style:none;padding:0;margin:0">';
+    let html = '<ul class="saved-list">';
     for (const h of list) {
-      html += `<li style="padding:6px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center"><div><strong>${h.ip}</strong><div style="font-family:monospace;color:#666;font-size:0.9rem">${h.mac}</div></div><div><button class="button remove-saved" data-ip="${h.ip}" style="background:#ff4d4f">Remove</button></div></li>`;
+      const href = 'http://' + h.ip + '/';
+      html += `<li class="saved-item"><div class="saved-info"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer"><strong class="saved-ip">${h.ip}</strong></a><div class="saved-mac">${h.mac}</div></div><div class="saved-actions"><button class="button remove-saved" data-ip="${h.ip}">Remove</button></div></li>`;
     }
-    html += '</ul><div style="margin-top:8px"><button id="clear-saved" class="button" style="background:#999">Clear All</button></div>';
+    html += '</ul><div class="saved-controls"><button id="clear-saved" class="button clear-btn">Clear All</button></div>';
     savedList.innerHTML = html;
   }
 
