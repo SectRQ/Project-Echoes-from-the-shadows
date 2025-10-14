@@ -95,6 +95,28 @@ document.addEventListener('DOMContentLoaded', function () {
       renderSavedPanel();
     }
   });
+  scanOut.addEventListener('click', function (ev) {
+    const btn = ev.target;
+    if (btn.matches && btn.matches('.save-btn')) {
+      const ip = btn.dataset.ip;
+      const mac = btn.dataset.mac;
+      if (ip && mac) addSavedHost(ip, mac);
+    }
+  });
+
+  // Handle clicks inside the saved hosts panel (remove / clear) via event delegation
+  if (savedList) {
+    savedList.addEventListener('click', function (ev) {
+      const btn = ev.target;
+      if (btn.matches && btn.matches('.remove-saved')) {
+        const ip = btn.dataset.ip;
+        if (ip) removeSavedHost(ip);
+      } else if (btn && btn.id === 'clear-saved') {
+        localStorage.removeItem('efs.savedHosts');
+        renderSavedPanel();
+      }
+    });
+  }
 
   // initialize saved panel on load
   renderSavedPanel();
