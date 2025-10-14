@@ -23,7 +23,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!entries || entries.length === 0) return '<div>No hosts found.</div>';
     let html = '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">IP Address</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">MAC Address</th></tr></thead><tbody>';
     for (const e of entries) {
-      html += `<tr><td style="padding:6px;border-bottom:1px solid #eee">${e.ip}</td><td style="padding:6px;border-bottom:1px solid #eee">${e.mac}</td></tr>`;
+      const ip = e.ip;
+      const mac = e.mac;
+      const href = 'http://' + ip + '/';
+      html += `<tr><td style="padding:6px;border-bottom:1px solid #eee"><a href="${href}" target="_blank" rel="noopener noreferrer">${ip}</a></td><td style="padding:6px;border-bottom:1px solid #eee">${mac}</td></tr>`;
     }
     html += '</tbody></table>';
     return html;
