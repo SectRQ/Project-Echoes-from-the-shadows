@@ -46,6 +46,11 @@
   border-radius: 3px;
   cursor: pointer;
 }
+.saved-actions .remove-saved:hover {
+  background: linear-gradient(#ff4c4c,#a80000);
+  border-color: #ff4c4c;
+  color: #fff;
+}
 .saved-controls { margin-top: 8px; }
 .clear-btn { background: #999; border: 0; color: #fff; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
 
