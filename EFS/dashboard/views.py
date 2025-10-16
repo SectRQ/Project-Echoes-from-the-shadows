@@ -8,8 +8,9 @@ from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to ex
 from pathlib import Path
 import re
 import scan_scapy
+from django.views.decorators.csrf import ensure_csrf_cookie
 # Create your views here.
-
+@ensure_csrf_cookie
 def dashboard(request):
     return render(request, 'dashboard.html')
 
