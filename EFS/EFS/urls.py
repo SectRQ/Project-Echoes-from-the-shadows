@@ -16,12 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from dashboard.views import dashboard
-from dashboard.views import dashboard, stream_proxy, scan_network
+
+from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', dashboard, name='dashboard'),
     path('camera-proxy/', stream_proxy, name='camera-proxy'),
     path('scan-network/', scan_network, name='scan-network'),
+    # stream pool API
+    path('streams/add/', add_stream, name='streams-add'),
+    path('streams/remove/', remove_stream, name='streams-remove'),
+    path('streams/list/', list_streams, name='streams-list'),
 ]

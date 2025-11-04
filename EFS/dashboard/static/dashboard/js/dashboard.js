@@ -58,11 +58,134 @@ document.addEventListener('DOMContentLoaded', function () {
     let html = '<ul class="saved-list">';
     for (const h of list) {
       const href = 'http://' + h.ip + '/';
-      html += `<li class="saved-item"><div class="saved-info"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer"><strong class="saved-ip">${h.ip}</strong></a><div class="saved-mac">${h.mac}</div></div><div class="saved-actions"><button class="button remove-saved" data-ip="${h.ip}">Remove</button></div></li>`;
+      // Added "Add Stream" button for stream pool
+      html += `<li class="saved-item"><div class="saved-info"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer"><strong class="saved-ip">${h.ip}</strong></a><div class="saved-mac">${h.mac}</div></div><div class="saved-actions"><button class="button add-stream" data-ip="${h.ip}" data-mac="${h.mac}">Add Stream</button><button class="button remove-saved" data-ip="${h.ip}">Remove</button></div></li>`;
     }
     html += '</ul><div class="saved-controls"><button id="clear-saved" class="button clear-btn">Clear All</button></div>';
     savedList.innerHTML = html;
   }
+
+// ----------------------------------------------------------------------------------
+// POOL CREATION
+// ----------------------------------------------------------------------------------
+
+// Stream pool UI
+  async function fetchStreams() {
+    try {
+      const res = await fetch(baseHost + '/streams/list/');
+      return await res.json();
+    } catch (e) {
+      return { ok: false, streams: [] };
+    }
+  }
+
+  async function addStreamToPool(ipOrUrl) {
+    try {
+      const res = await fetch(baseHost + '/streams/add/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({ ip: ipOrUrl })
+      });
+      return await res.json();
+    } catch (e) {
+      return { ok: false, error: e.toString() };
+    }
+  }
+
+ async function removeStreamFromPool(url) {
+    try {
+      const res = await fetch(baseHost + '/streams/remove/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({ url })
+      });
+      return await res.json();
+    } catch (e) {
+      return { ok: false, error: e.toString() };
+    }
+  }
+
+  function renderStreamsGrid(streams) {
+    const grid = document.getElementById('streams-grid');
+    if (!grid) return;
+    if (!streams || streams.length === 0) {
+      grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
+      return;
+    }
+    let html = '';
+    for (const s of streams) {
+      const encoded = encodeURIComponent(s);
+      html += `<div class="stream-tile" data-url="${s}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <small style="color:#cfcfcf">${s}</small>
+                  <div>
+                    <button class="button open-stream" data-url="${encoded}" style="margin-right:6px">Open</button>
+                    <button class="button remove-stream" data-url="${s}">Remove</button>
+                  </div>
+                </div>
+                <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
+              </div>`;
+    }
+    grid.innerHTML = html;
+  }
+
+  // refresh streams grid from server
+  async function refreshStreamsGrid() {
+    const resp = await fetchStreams();
+    if (resp && resp.ok) {
+      renderStreamsGrid(resp.streams || []);
+    }
+  }
+
+  // Handle click delegation for saved panel (Add Stream)
+  if (savedList) {
+    savedList.addEventListener('click', async function (ev) {
+      const btn = ev.target;
+      if (btn.matches && btn.matches('.add-stream')) {
+        const ip = btn.dataset.ip;
+        if (!ip) return;
+        const r = await addStreamToPool(ip);
+        if (!r.ok) {
+          alert('Failed to add stream: ' + (r.error || 'unknown'));
+        } else {
+          refreshStreamsGrid();
+        }
+      }
+      // remove-saved handled earlier
+    });
+  }
+
+  // Handle clicks inside streams grid (open/remove)
+  document.addEventListener('click', function (ev) {
+    const btn = ev.target;
+    if (btn.matches && btn.matches('.remove-stream')) {
+      const url = btn.dataset.url;
+      if (!url) return;
+      removeStreamFromPool(url).then(r => {
+        if (!r.ok) alert('Failed to remove stream: ' + (r.error || 'unknown'));
+        refreshStreamsGrid();
+      });
+    } else if (btn.matches && btn.matches('.open-stream')) {
+      // Open the stream in the main single-view container
+      const encoded = btn.dataset.url;
+      if (!encoded) return;
+      const viewUrl = baseHost + '/camera-proxy/?camera=' + encoded;
+      view.src = viewUrl;
+      show(viewContainer);
+      toggleBtn.textContent = 'Stop Stream';
+      streaming = true;
+    }
+  });
+
+  // initialize saved panel and streams grid on load
+  renderSavedPanel();
+  refreshStreamsGrid();
 
   function addSavedHost(ip, mac) {
     const list = loadSaved();
