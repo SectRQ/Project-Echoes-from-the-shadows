@@ -1,30 +1,52 @@
 from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
-import requests
 from django.views.decorators.http import require_POST
 from django.conf import settings
-import os, sys, tempfile, subprocess
 from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to exempt; sample uses CSRF-safe fetch
 from pathlib import Path
-import re
-import scan_scapy
+import re, scan_scapy, subprocess, requests, ipaddress
 from django.views.decorators.csrf import ensure_csrf_cookie
 # Create your views here.
 @ensure_csrf_cookie
 def dashboard(request):
     return render(request, 'dashboard.html')
 
-def stream_proxy(request):
-    """Proxy the camera stream so the browser avoids CORS/mixed-content issues."""
-    camera_url = 'http://10.27.37.54:81/stream'  # full camera stream path
-    try:
-        resp = requests.get(camera_url, stream=True, timeout=15)
-    except requests.exceptions.RequestException as exc:
-        return HttpResponse(f'Unable to reach camera: {exc}', status=502)
+# def stream_proxy(request):
+#     """Proxy the camera stream so the browser avoids CORS/mixed-content issues."""
+#     camera_url = 'http://10.27.37.54:81/stream'  # full camera stream path
+#     try:
+#         resp = requests.get(camera_url, stream=True, timeout=15)
+#     except requests.exceptions.RequestException as exc:
+#         return HttpResponse(f'Unable to reach camera: {exc}', status=502)
 
+#     return StreamingHttpResponse(
+#         resp.iter_content(chunk_size=1024),
+#         content_type=resp.headers.get('Content-Type', 'application/octet-stream')
+#     )
+
+def stream_proxy(request):
+    ip = request.GET.get('ip')
+    if not ip:
+        return HttpResponse("Missing 'ip' parameter", status=400)
+    
+    try:
+        address = ipaddress.ip_address(ip)
+        if not address.is_private:
+            return HttpResponse("IP must be a private/local address", status=400)
+    except ValueError:
+        return HttpResponse("Invalid IP address", status=400)
+    
+    # Construct the camera URL
+    camera_url = f'http://{ip}:81/stream'
+
+    try:
+        responce = requests.get(camera_url, stream=True, timeout=15)
+    except request.exceptions.RequestException as exc:
+        return HttpResponse(f'Unable to reach Camera: {exc}', status=400)
+    
     return StreamingHttpResponse(
-        resp.iter_content(chunk_size=1024),
-        content_type=resp.headers.get('Content-Type', 'application/octet-stream')
+        responce.iter_content(chunk_size=1024),
+        content_type=responce.headers.get('Content-Type', 'application/octet-stream')
     )
 
 @require_POST
