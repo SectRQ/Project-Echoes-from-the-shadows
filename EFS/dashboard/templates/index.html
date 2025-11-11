@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}EFS App{% endblock %}</title>
+    <meta name="description" content="{% block description %}EFS dashboard and camera viewer{% endblock %}">
+
+    <!-- moved inline styles into base.css -->
+    <link rel="stylesheet" href="{% static 'dashboard/css/base.css' %}">
+
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+<header>
+    <h1>{% block header %}EFS - Camera Dashboard{% endblock %}</h1>
+</header>
+
+<main>
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+{# New block where pages can add full-width sections outside <main> #}
+{% block after_main %}{% endblock %}
+
+<footer>
+    <small>{% block footer %}© EFS Project{% endblock %}</small>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

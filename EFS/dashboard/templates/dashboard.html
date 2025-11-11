@@ -1,0 +1,60 @@
+{% extends "index.html" %}
+{% load static %}
+{% block title %}Dashboard - EFS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<h2>Echoes From the Shadows</h2>
+<p>This is a our dashboard page.</p>
+
+<figure>
+  <div id="stream-container" class="image-container" style="display:none">
+      <div class="close" id="close-stream">×</div>
+
+      <!-- the stream will be set by JS -->
+      <img id="stream" crossorigin="anonymous" alt="camera stream">
+      <canvas id="capture-canvas" style="display:none"></canvas>
+  </div>
+
+  <figcaption class="figcaption">
+      <button id="toggle-stream" class="button">Start Stream</button>
+      <button id="get-still" class="button">Get Still</button>
+      <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
+  </figcaption>
+</figure>
+
+<!-- New: multi-stream grid -->
+<section id="streams-overview" style="margin-top:20px;">
+  <h3>Active Streams</h3>
+  <div id="streams-grid" class="streams-grid">
+    <!-- JS populates stream tiles here -->
+  </div>
+</section>
+{% endblock %}
+
+{% block after_main %}
+<section id="scan-section" class="scan-section">
+  <div class="container scan-container">
+    <h2 class="scan-title">Network Scan Results</h2>
+    <div class="scan-controls">
+      <button id="scan-network" class="button">Scan Network</button>
+      <div class="note">Note: UAC may appear on the host running the server</div>
+    </div>
+
+    <div id="scan-output" class="scan-output"></div>
+  </div>
+
+  <!-- Saved hosts panel (side panel) -->
+  <aside class="container saved-aside">
+    <h3 class="saved-title">Saved Hosts</h3>
+    <div id="saved-list" class="saved-list-panel"></div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'dashboard/js/dashboard.js' %}"></script>
+{% endblock %}
