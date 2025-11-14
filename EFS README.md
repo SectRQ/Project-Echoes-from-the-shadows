@@ -4,7 +4,7 @@
 * open VSCode,
 * download de packages in je terminal met: "pip install -r requirements.txt"
 * Als de packages gedownload zijn voer je in de terminal deze command uit: "cd EFS"
-* Vervolgens start je de applicatie met: "python manage.py runserver"
+* Vervolgens start je de applicatie in de command promp met: "python manage.py runserver"
 * Dan krijg je een link te zien met de localhost en kan je de camera aanzetten met de "start" knop.
 
 #### LET OP
