@@ -150,3 +150,34 @@ def scan_network(request):
     finally:
         # no temp files created here; original code had cleanup for elevated-run temporary file
         pass
+
+@require_POST
+def camera_command(request):
+    """
+    POST JSON: { "ip": "10.0.0.5", "intensity": 128 }
+    Proxies a simple /led?intensity=... request to the camera host (uses numeric IP).
+    """
+    try:
+        data = json.loads(request.body.decode('utf-8') or '{}')
+        ip = data.get('ip') or ''
+        intensity = int(data.get('intensity', 0))
+        if not ip:
+            raise ValueError("Missing ip")
+        # build base URL for camera commands (no trailing /stream)
+        if ip.startswith('http://') or ip.startswith('https://'):
+            p = urlparse(ip)
+            base = f"{p.scheme}://{p.netloc}"
+        else:
+            base = f"http://{ip}:81"
+        # simple validation: only numeric IPs allowed by existing _CAMERA_URL_RE logic
+        if not re.match(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$', ip) and not ip.startswith('http'):
+            raise ValueError("Invalid IP")
+        # forward request to camera (GET)
+        target = f"{base}/led?intensity={intensity}"
+        try:
+            resp = requests.get(target, timeout=8)
+        except requests.exceptions.RequestException as exc:
+            return JsonResponse({'ok': False, 'error': f'Camera request failed: {exc}'}, status=502)
+        return JsonResponse({'ok': True, 'status_code': resp.status_code, 'text': resp.text})
+    except Exception as e:
+        return JsonResponse({'ok': False, 'error': str(e)}, status=400)
