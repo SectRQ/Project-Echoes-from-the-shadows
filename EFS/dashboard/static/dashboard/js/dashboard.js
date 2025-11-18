@@ -111,29 +111,31 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  function renderStreamsGrid(streams) {
-    const grid = document.getElementById('streams-grid');
-    if (!grid) return;
-    if (!streams || streams.length === 0) {
-      grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
-      return;
-    }
-    let html = '';
-    for (const s of streams) {
-      const encoded = encodeURIComponent(s);
-      html += `<div class="stream-tile" data-url="${s}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <small style="color:#cfcfcf">${s}</small>
-                  <div>
-                    <button class="button open-stream" data-url="${encoded}" style="margin-right:6px">Open</button>
-                    <button class="button remove-stream" data-url="${s}">Remove</button>
-                  </div>
-                </div>
-                <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
-              </div>`;
-    }
-    grid.innerHTML = html;
+function renderStreamsGrid(streams) {
+  const grid = document.getElementById('streams-grid');
+  if (!grid) return;
+  if (!streams || streams.length === 0) {
+    grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
+    return;
   }
+  let html = '';
+  for (const s of streams) {
+    // s may be a full URL or an IP; extract the IPv4 address if present
+    const m = String(s).match(/\d{1,3}(?:\.\d{1,3}){3}/);
+    const ipOnly = m ? m[0] : s;
+    const encoded = encodeURIComponent(ipOnly);
+  html += `<div class="stream-tile" data-url="${ipOnly}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <small style="color:#cfcfcf">${ipOnly}</small>
+              <div>
+                <button class="button remove-stream" data-url="${ipOnly}">Remove</button>
+              </div>
+            </div>
+            <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
+          </div>`;
+}
+  grid.innerHTML = html;
+}
 
   // refresh streams grid from server
   async function refreshStreamsGrid() {
@@ -171,15 +173,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!r.ok) alert('Failed to remove stream: ' + (r.error || 'unknown'));
         refreshStreamsGrid();
       });
-    } else if (btn.matches && btn.matches('.open-stream')) {
-      // Open the stream in the main single-view container
-      const encoded = btn.dataset.url;
-      if (!encoded) return;
-      const viewUrl = baseHost + '/camera-proxy/?camera=' + encoded;
-      view.src = viewUrl;
-      show(viewContainer);
-      toggleBtn.textContent = 'Stop Stream';
-      streaming = true;
     }
   });
 
