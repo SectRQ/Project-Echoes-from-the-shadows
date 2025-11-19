@@ -9,44 +9,35 @@
 {% block content %}
 <h2>Echoes From the Shadows</h2>
 <p>This is a our dashboard page.</p>
-
-<!-- ------------------------------- -->
-<!-- LED intensity control (disabled until a stream is selected) -->
-<!-- ------------------------------- -->
-<div id="led-control" style="margin:12px 0;">
-  <label for="led_intensity" style="display:block;margin-bottom:6px;color:#cfcfcf">LED Intensity</label>
-  <input type="range" id="led_intensity" min="0" max="255" value="0" class="default-action">
-</div>
-
-<!-- ------------------------------- -->
-<!-- New: multi-stream grid -->
-<!-- ------------------------------- -->
-<section id="streams-overview" style="margin-top:20px;">
-  <h3>Active Streams</h3>
-  <div id="streams-grid" class="streams-grid">
-  </div>
-</section>
 {% endblock %}
 
 {% block after_main %}
-<section id="scan-section" class="scan-section">
-  <div class="container scan-container">
+<section class="main-flex">
+  <!-- Left: Network Scan Results -->
+  <div class="scan-container">
     <h2 class="scan-title">Network Scan Results</h2>
     <div class="scan-controls">
       <button id="scan-network" class="button">Scan Network</button>
       <div class="note">Note: UAC may appear on the host running the server</div>
     </div>
-
     <div id="scan-output" class="scan-output"></div>
   </div>
 
-  <!-- ------------------------------- -->
-  <!-- Saved hosts panel (side panel) -->
-  <!-- ------------------------------- -->
+  <!-- Center/Right: Saved Hosts -->
   <aside class="container saved-aside">
     <h3 class="saved-title">Saved Hosts</h3>
     <div id="saved-list" class="saved-list-panel"></div>
+    <div id="led-control">
+      <label for="led_intensity">LED Intensity</label>
+      <input type="range" id="led_intensity" min="0" max="255" value="0" class="default-action">
+    </div>
   </aside>
+
+  <!-- Rightmost: Streams Overview -->
+  <section id="streams-overview">
+    <h3>Active Streams</h3>
+    <div id="streams-grid" class="streams-grid"></div>
+  </section>
 </section>
 {% endblock %}
 

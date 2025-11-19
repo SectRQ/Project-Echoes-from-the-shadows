@@ -25,6 +25,16 @@ main {
     max-width:1100px; 
     margin:0 auto; 
 }
+
+/* Dashboard main layout */
+.main-flex {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  width: 100%;
+  margin-top: 24px;
+}
+
 .container { 
     background: linear-gradient(180deg,#0b0b0c 0%, #0f0f11 100%);
     border: 1px solid #2b2b30;
@@ -81,12 +91,30 @@ a.button {
     gap:14px;
     align-items: start;
 }
-.scan-container { 
-    flex:2; 
+/* Scan container (network scan results) */
+.scan-container {
+  flex: 1 1 320px;
+  max-width: 700px;
+  min-width: 260px;
+  background: linear-gradient(180deg,#0b0b0c 0%, #0f0f11 100%);
+  border: 1px solid #2b2b30;
+  border-radius: 4px;
+  padding: 14px;
+  box-sizing: border-box;
+  color: #e6e6e6;
 }
-.saved-aside { 
-    flex:1; 
-    min-width:220px; 
+
+/* Saved hosts panel */
+.saved-aside {
+  flex: 1 1 220px;
+  min-width: 220px;
+  max-width: 350px;
+  background: linear-gradient(180deg,#0b0b0c 0%, #0f0f11 100%);
+  border: 1px solid #2b2b30;
+  border-radius: 4px;
+  padding: 14px;
+  box-sizing: border-box;
+  color: #e6e6e6;
 }
 .scan-title { margin-top:0; margin-bottom:8px; }
 .scan-controls { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
@@ -120,3 +148,37 @@ a.button {
 /* links look like cyan terminal links */
 .ip-link { color: #64d0ff; text-decoration: none; }
 .no-hosts, .no-saved { color: #666; }
+
+/* Streams overview section */
+#streams-overview {
+  flex: 2 1 480px;
+  min-width: 320px;
+  background: linear-gradient(180deg,#0b0b0c 0%, #0f0f11 100%);
+  border: 1px solid #2b2b30;
+  border-radius: 4px;
+  padding: 14px;
+  box-sizing: border-box;
+  color: #e6e6e6;
+}
+
+/* LED control styles */
+#led-control {
+  margin: 12px 0;
+}
+#led-control label {
+  display: block;
+  margin-bottom: 6px;
+  color: #cfcfcf;
+}
+
+/* Responsive tweaks */
+@media (max-width: 1100px) {
+  .main-flex {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .scan-container, .saved-aside, #streams-overview {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
