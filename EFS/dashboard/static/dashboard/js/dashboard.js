@@ -39,24 +39,22 @@ document.addEventListener('DOMContentLoaded', function () {
       alert('Failed to set LED: ' + err);
     }
   }
-
-//       // LED slider change -> send to backend
-//   if (!slider) return;
-//   slider.addEventListener('input', async (ev) => {
-//     const value = Number(ev.target.value);
-//     try {
-//       const res = await fetch('https://DASHBOARD_ORIGIN/camera-cmd/', {
-//         method: 'POST',
-//         headers: { 'Content-Type': 'application/json' },
-//         body: JSON.stringify({ ip: window.location.hostname, intensity: value })
-//       });
-//       const data = await res.json();
-//       if (!data.ok) console.error('Proxy failed:', data);
-//     } catch (err) {
-//       console.error('Proxy request error:', err);
-//     }
-//     });
-// });
+  // LED slider change -> send to backend
+  if (!ledSlider) return;
+    ledSlider.addEventListener('input', async (ev) => {
+      const value = Number(ev.target.value);
+      try {
+        const res = await fetch('https://DASHBOARD_ORIGIN/camera-cmd/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip: window.location.hostname, intensity: value })
+        });
+        const data = await res.json();
+        if (!data.ok) console.error('Proxy failed:', data);
+      } catch (err) {
+        console.error('Proxy request error:', err);
+      }
+    });
 
   function getCookie(name) {
     const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
@@ -337,8 +335,8 @@ function renderStreamsGrid(streams) {
   });
 
   // Start hidden and remove any direct src so we control loading via JS
-  viewContainer.style.display = 'none';
-  view.removeAttribute('src');
+  if (viewContainer) viewContainer.style.display = 'none';
+  if (view) view.removeAttribute('src');
 
   function show(container) { container.style.display = ''; }
   function hide(container) { container.style.display = 'none'; }
@@ -404,4 +402,7 @@ function renderStreamsGrid(streams) {
   });
 
   closeBtn.addEventListener('click', stopStream);
+  if (closeBtn) {
+  closeBtn.addEventListener('click', stopStream);
+}
 });
