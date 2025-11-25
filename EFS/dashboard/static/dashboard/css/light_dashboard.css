@@ -1,0 +1,57 @@
+/* Light variant for dashboard.css — override darker colors */
+body { color: #222; }
+.scan-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: "DejaVu Sans Mono", monospace;
+  color: #000000;
+  background: transparent;
+}
+.scan-table th, .scan-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px dashed rgba(255,255,255,0.04);
+  vertical-align: middle;
+}
+.scan-table thead th {
+  border-bottom: 1px solid #333;
+  font-weight: 700;
+  color: #cfcfcf;
+  background: rgba(255,255,255,0.01);
+}
+.container {
+  background: linear-gradient(180deg,#ffffff 0%, #fbfbfd 100%);
+  border: 1px solid #ddd;
+  color: #222;
+  box-shadow: none;
+}
+.saved-aside, #streams-overview, .scan-container {
+  background: linear-gradient(180deg,#ffffff,#f6f7fb);
+  border: 1px solid #e3e3e3;
+  color: #222;
+}
+.button {
+  background: linear-gradient(#0e88ff,#0763c8);
+  color: #fff;
+  border: 0;
+}
+.button:hover { background: linear-gradient(#0d6ed0,#064c97); }
+.ip-link { color: #0a62d0; }
+.no-hosts, .no-saved { color: #666; }
+.remove-stream, .saved-actions .remove-saved {
+  background: linear-gradient(#c44,#900);
+  color: #fff;
+}
+.remove-stream:hover {
+  background: linear-gradient(#ff4c4c,#a80000);
+}
+.scan-output {
+  background: linear-gradient(180deg,#fff,#fbfbfb);
+  border: 1px solid #e6e6e6;
+  color: #222;
+}
+.saved-actions .remove-saved:hover {
+  background: linear-gradient(#ff4c4c,#a80000);
+  border-color: #2a0b0b;
+  color: #fff;
+}
