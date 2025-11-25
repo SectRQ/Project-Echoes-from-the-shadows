@@ -10,3 +10,7 @@
 #### LET OP
 
 Als de camera draait op het IP adress van de camera zelf, dan kan de camera NIET streamen naar het dashboard.
+
+#### Run recognition.py
+
+python EFS/manage.py shell -c "from dashboard import recognition; b=open('tests/sample.jpg','rb').read(); out=recognition.annotate_frame(b); open('tests/out.jpg','wb').write(out); print('wrote tests/out.jpg, size=', len(out))"

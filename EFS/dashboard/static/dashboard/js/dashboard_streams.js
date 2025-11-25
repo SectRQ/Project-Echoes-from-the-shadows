@@ -68,13 +68,13 @@ export function renderStreamsGrid(streams) {
     const encoded = encodeURIComponent(ipOnly);
   html += `<div class="stream-tile" data-url="${ipOnly}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <small style="color:#cfcfcf">${ipOnly}</small>
+              <strong>${ipOnly}</strong>
               <div>
                 <button class="button remove-stream" data-url="${ipOnly}">Remove</button>
               </div>
             </div>
-            <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
+            <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}&recognize=1" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
           </div>`;
-}
+  }
   grid.innerHTML = html;
 }

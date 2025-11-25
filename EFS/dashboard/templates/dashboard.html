@@ -41,6 +41,12 @@
   <section id="streams-overview">
     <h3>Active Streams</h3>
     <div id="streams-grid" class="streams-grid"></div>
+      <div id="stream-container" style="display:none;">
+        <img id="stream" crossorigin="anonymous" alt="stream viewer" />
+        <canvas id="capture-canvas" style="display:none;"></canvas>
+        <a id="save-still" style="display:none;"></a>
+        <button id="close-stream">Close</button>
+      </div>
   </section>
 </section>
 {% endblock %}

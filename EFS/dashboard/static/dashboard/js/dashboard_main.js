@@ -142,11 +142,15 @@ document.addEventListener('DOMContentLoaded', function () {
     selectedIp = ip;
     
     const encoded = encodeURIComponent(ip);
-    // Request server-side recognition annotations
+    // Request server-side recognition annotations via proxy
     streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}&recognize=1`;
-    view.src = streamUrlForViewer;
-    show(viewContainer);
-    toggleBtn.textContent = 'Stop Stream';
+    if (view) {
+      view.src = streamUrlForViewer;
+      if (viewContainer) show(viewContainer);
+    } else {
+      console.warn('Stream viewer not present in DOM; saved stream URL for later:', streamUrlForViewer);
+    }
+    if (toggleBtn) toggleBtn.textContent = 'Stop Stream';
     streaming = true;
     if (ledSlider) {
       ledSlider.disabled = false;

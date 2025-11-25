@@ -4,7 +4,7 @@ from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to exempt; sample uses CSRF-safe fetch
 from pathlib import Path
-import re, scan_scapy, subprocess, requests, ipaddress, json
+import re, scan_scapy, subprocess, requests, ipaddress, json, logging, socket
 from urllib.parse import unquote, urlparse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from . import recognition
@@ -13,6 +13,15 @@ from . import recognition
 # Install notes: this uses an in-memory pool (lost on server restart). 
 # CSRF is used by the client (existing getCookie helper is reused). 
 # The proxy only allows numeric IP-based URLs (basic validation).
+
+logger = logging.getLogger(__name__)
+
+def _tcp_connect_ok(host, port, timeout=3):
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except Exception:
+        return False
 
 STREAM_POOL = []
 
@@ -29,8 +38,21 @@ def _build_camera_url_from_ip(ip_or_url: str) -> str:
     if ip_or_url.startswith('http://') or ip_or_url.startswith('https://'):
         candidate = ip_or_url
     else:
-        # default to port 81 and path /stream (matches prior hard-coded stream)
-        candidate = f'http://{ip_or_url}:81/stream'
+        # If a path is included (e.g. "10.0.0.5/stream" or "10.0.0.5:81/stream"),
+        # split host part from path and preserve any explicit port.
+        if '/' in ip_or_url:
+            host_part, path_part = ip_or_url.split('/', 1)
+            path = '/' + path_part
+        else:
+            host_part = ip_or_url
+            path = '/stream'
+
+        # If host already contains a port use it; otherwise default to port 81.
+        if ':' in host_part:
+            candidate = f'http://{host_part}{path}'
+        else:
+            candidate = f'http://{host_part}:81{path}'
+
     # normalize / validate
     if _CAMERA_URL_RE.match(candidate):
         return candidate
@@ -82,13 +104,21 @@ def stream_proxy(request):
             camera_url = _build_camera_url_from_ip(camera_url)
         except Exception as exc:
             return HttpResponse(f'Invalid camera URL: {exc}', status=400)
-    else:
-        return HttpResponse(f'No legacy no more', status=400)
+        # quick TCP connect check to fail fast when camera unreachable
+        p = urlparse(camera_url)
+        host = p.hostname
+        port = p.port or (80 if p.scheme == 'http' else 443)
+        if not _tcp_connect_ok(host, port, timeout=3):
+            logger.warning("TCP connect failed to %s:%s", host, port)
+            return HttpResponse(f'Unable to reach camera: TCP connect to {host}:{port} failed', status=502)
 
-    try:
-        resp = requests.get(camera_url, stream=True, timeout=15)
-    except requests.exceptions.RequestException as exc:
-        return HttpResponse(f'Unable to reach camera: {exc}', status=502)
+        try:
+            # use (connect_timeout, read_timeout) tuple so connect failures are quick
+            resp = requests.get(camera_url, stream=True, timeout=(5, 30))
+            resp = requests.get(camera_url, stream=True, timeout=(5, None))
+        except requests.exceptions.RequestException as exc:
+            logger.exception("Camera proxy request failed for %s", camera_url)
+            return HttpResponse(f"Unable to reach camera: {exc}", status=502)
 
     ctype = resp.headers.get('Content-Type', '')
     # If recognize requested and the camera returns MJPEG multipart, process frames
