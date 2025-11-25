@@ -140,8 +140,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.stream-tile').forEach(t => t.style.outline = '');
     tile.style.outline = '2px solid #2aa';
     selectedIp = ip;
+    
     const encoded = encodeURIComponent(ip);
-    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}`;
+    // Request server-side recognition annotations
+    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}&recognize=1`;
     view.src = streamUrlForViewer;
     show(viewContainer);
     toggleBtn.textContent = 'Stop Stream';
