@@ -41,6 +41,18 @@
   <section id="streams-overview">
     <h3>Active Streams</h3>
     <div id="streams-grid" class="streams-grid"></div>
+
+    <!-- Stream viewer (main) -->
+    <div id="stream-container" style="position:relative; margin-top:12px;">
+      <img id="stream" src="" alt="stream" style="max-width:100%; display:block;" crossorigin="anonymous"/>
+      <canvas id="overlay-canvas" style="position:absolute; left:0; top:0; pointer-events:none;"></canvas>
+      <!-- hidden capture canvas used for snapshots -->
+      <canvas id="capture-canvas" style="display:none;"></canvas>
+      <a id="save-still" style="display:none;"></a>
+      <button id="get-still" class="button">Get Still</button>
+      <button id="toggle-stream" class="button">Start Stream</button>
+      <button id="close-stream" class="button">Close</button>
+    </div>
   </section>
 </section>
 {% endblock %}

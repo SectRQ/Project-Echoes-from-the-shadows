@@ -7,6 +7,9 @@ from pathlib import Path
 import re, scan_scapy, subprocess, requests, ipaddress, json, re
 from urllib.parse import unquote, urlparse
 from django.views.decorators.csrf import ensure_csrf_cookie
+import base64, io, os, urllib.request
+import numpy as np
+import cv2
 # Create your views here.
 
 # Install notes: this uses an in-memory pool (lost on server restart). 
@@ -179,5 +182,100 @@ def camera_command(request):
         except requests.exceptions.RequestException as exc:
             return JsonResponse({'ok': False, 'error': f'Camera request failed: {exc}'}, status=502)
         return JsonResponse({'ok': True, 'status_code': resp.status_code, 'text': resp.text})
+    except Exception as e:
+        return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+    
+@require_POST
+def analyze_frame(request):
+    """
+    Accepts a single frame (multipart form 'frame' blob or JSON with base64 'image').
+    Returns JSON: { ok: True, faces: [...], persons: [{bbox:{x,y,w,h}, pants_color:'#rrggbb'}] }
+    """
+    if cv2 is None or np is None:
+        return JsonResponse({'ok': False, 'error': 'OpenCV/numpy not installed'}, status=500)
+    try:
+        # get bytes from multipart file or base64 JSON
+        img_bytes = None
+        if request.FILES.get('frame'):
+            img_bytes = request.FILES['frame'].read()
+        else:
+            import json
+            j = json.loads(request.body.decode('utf-8') or '{}')
+            b64 = j.get('image') or ''
+            if b64.startswith('data:image'):
+                b64 = b64.split(',', 1)[1]
+            img_bytes = base64.b64decode(b64)
+
+        arr = np.frombuffer(img_bytes, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("Could not decode image")
+
+        h_img, w_img = img.shape[:2]
+
+        # Face detection (Haar cascade)
+        face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4)
+        faces_list = [{'x':int(x),'y':int(y),'w':int(w),'h':int(h)} for (x,y,w,h) in faces]
+
+        # Prefer local MobileNet-SSD files under repo/MobileNet-SSD
+        repo_root = Path(__file__).resolve().parents[2]  # repo root (EFS/)
+        mobilenet_dir = repo_root / 'MobileNet-SSD'
+        proto_candidates = ['deploy.prototxt', 'MobileNetSSD_deploy.prototxt']
+        model_candidates = ['mobilenet_iter_73000.caffemodel', 'MobileNetSSD_deploy.caffemodel']
+
+        proto_path = None
+        model_path = None
+        if mobilenet_dir.exists():
+            proto_path = next((str(mobilenet_dir / p) for p in proto_candidates if (mobilenet_dir / p).exists()), None)
+            model_path = next((str(mobilenet_dir / m) for m in model_candidates if (mobilenet_dir / m).exists()), None)
+
+        # Fallback: download to /tmp only if local files not found
+        if not (proto_path and model_path):
+            proto_path = '/tmp/MobileNetSSD_deploy.prototxt'
+            model_path = '/tmp/MobileNetSSD_deploy.caffemodel'
+            if not (os.path.exists(proto_path) and os.path.exists(model_path)):
+                try:
+                    urllib.request.urlretrieve(
+                        'https://raw.githubusercontent.com/chuanqi305/MobileNet-SSD/master/MobileNetSSD_deploy.prototxt',
+                        proto_path
+                    )
+                    urllib.request.urlretrieve(
+                        'https://github.com/chuanqi305/MobileNet-SSD/raw/master/MobileNetSSD_deploy.caffemodel',
+                        model_path
+                    )
+                except Exception:
+                    # download failed: proceed without person detection
+                    proto_path = None
+                    model_path = None
+                    
+        persons = []
+        if proto_path and model_path and os.path.exists(proto_path) and os.path.exists(model_path):
+             net = cv2.dnn.readNetFromCaffe(proto_path, model_path)
+             blob = cv2.dnn.blobFromImage(cv2.resize(img, (300, 300)), 0.007843, (300, 300), 127.5)
+             net.setInput(blob)
+             detections = net.forward()
+             for i in range(detections.shape[2]):
+                 conf = float(detections[0,0,i,2])
+                 cls = int(detections[0,0,i,1])
+                 # MobileNetSSD class 15 == 'person'
+                 if cls == 15 and conf > 0.5:
+                     box = detections[0,0,i,3:7] * np.array([w_img, h_img, w_img, h_img])
+                     (x1,y1,x2,y2) = box.astype('int')
+                     x = max(0, x1); y = max(0, y1); w = min(w_img - x, x2 - x1); h = min(h_img - y, y2 - y1)
+                     # compute pants color from lower half of bbox
+                     lower_y = y + h//2
+                     if lower_y < y + 4: lower_y = y
+                     crop = img[lower_y:y+h, x:x+w]
+                     pants_color = None
+                     if crop is not None and crop.size:
+                         # average color in BGR -> convert to hex
+                         avg = crop.reshape(-1,3).mean(axis=0).astype(int)
+                         b,g,r = int(avg[0]), int(avg[1]), int(avg[2])
+                         pants_color = '#%02x%02x%02x' % (r,g,b)
+                     persons.append({'bbox': {'x':int(x),'y':int(y),'w':int(w),'h':int(h)}, 'pants_color': pants_color, 'confidence': conf})
+        # on success return faces and persons
+        return JsonResponse({'ok': True, 'faces': faces_list, 'persons': persons})
     except Exception as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)

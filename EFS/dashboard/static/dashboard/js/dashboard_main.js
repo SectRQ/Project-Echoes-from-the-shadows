@@ -23,10 +23,27 @@ document.addEventListener('DOMContentLoaded', function () {
   const scanBtn = document.getElementById('scan-network');
   const scanOut = document.getElementById('scan-output');
   const savedList = document.getElementById('saved-list');
+  const overlay = (function () {
+    let o = document.getElementById('overlay-canvas');
+    if (!o) {
+      // fallback: create overlay if template missing
+      o = document.createElement('canvas');
+      o.id = 'overlay-canvas';
+      o.style.position = 'absolute';
+      o.style.left = '0';
+      o.style.top = '0';
+      o.style.pointerEvents = 'none';
+      const container = document.getElementById('stream-container') || document.body;
+      container.style.position = container.style.position || 'relative';
+      container.appendChild(o);
+    }
+    return o;
+  })();
 
   let streaming = false;
   let selectedIp = null;
   let streamUrlForViewer = streamUrl;
+  let analysisInterval = null;
 
   function show(el) { if (el) el.style.display = ''; }
   function hide(el) { if (el) el.style.display = 'none'; }
@@ -156,6 +173,74 @@ document.addEventListener('DOMContentLoaded', function () {
   if (viewContainer) viewContainer.style.display = 'none';
   if (view) view.removeAttribute('src');
 
+  function startAnalysis() {
+    stopAnalysis();
+    if (!view || !overlay || !canvas) return;
+    analysisInterval = setInterval(captureAndAnalyze, 1000); // 1s interval
+  }
+  function stopAnalysis() {
+    if (analysisInterval) { clearInterval(analysisInterval); analysisInterval = null; }
+    if (overlay) {
+      const ctx = overlay.getContext('2d');
+      ctx && ctx.clearRect(0,0,overlay.width||0, overlay.height||0);
+    }
+  }
+
+  async function captureAndAnalyze() {
+    try {
+      if (!view || !canvas || !overlay) return;
+      const width = view.naturalWidth || view.width || 640;
+      const height = view.naturalHeight || view.height || 480;
+      // size canvases
+      canvas.width = width; canvas.height = height;
+      overlay.width = width; overlay.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(view, 0, 0, width, height);
+      // send blob
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.7));
+      if (!blob) return;
+      const fd = new FormData();
+      fd.append('frame', blob, 'frame.jpg');
+      const res = await fetch(window.location.origin + '/analyze-frame/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        body: fd
+      });
+      const j = await res.json();
+      renderDetections(j);
+    } catch (err) {
+      console.error('analyze error', err);
+    }
+  }
+
+  function renderDetections(json) {
+    const ctx = overlay.getContext('2d');
+    ctx.clearRect(0,0,overlay.width, overlay.height);
+    if (!json || !json.ok) return;
+    // faces (green)
+    ctx.lineWidth = 2;
+    ctx.font = '14px monospace';
+    for (const f of (json.faces || [])) {
+      ctx.strokeStyle = 'lime';
+      ctx.strokeRect(f.x, f.y, f.w, f.h);
+      ctx.fillStyle = 'rgba(0,255,0,0.2)';
+      ctx.fillRect(f.x, f.y, 6, 6);
+    }
+    // persons (blue) + pants color label
+    for (const p of (json.persons || [])) {
+      const b = p.bbox || {};
+      ctx.strokeStyle = '#00aaff';
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      if (p.pants_color) {
+        ctx.fillStyle = p.pants_color;
+        ctx.fillRect(b.x, b.y + b.h - 18, 40, 16);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(p.pants_color, b.x + 44, b.y + b.h - 6);
+      }
+    }
+  }
+
+
   function startStream() {
     if (!view || !viewContainer) {
       console.warn('Missing stream elements (#stream or #stream-container). Cannot start stream.');
@@ -166,6 +251,7 @@ document.addEventListener('DOMContentLoaded', function () {
     show(viewContainer);
     if (toggleBtn) toggleBtn.textContent = 'Stop Stream';
     streaming = true;
+    startAnalysis();
   }
 
   function stopStream() {
@@ -173,7 +259,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (viewContainer) hide(viewContainer);
     if (toggleBtn) toggleBtn.textContent = 'Start Stream';
     streaming = false;
+    stopAnalysis();
   }
+    // ensure analysis stops when page unloads
+    window.addEventListener('beforeunload', stopAnalysis);
 
   if (toggleBtn) {
     toggleBtn.addEventListener('click', function () {
