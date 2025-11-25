@@ -1,0 +1,19 @@
+body {
+    font-family: "DejaVu Sans Mono", "Courier New", monospace;
+    margin: 0;
+    padding: 0;
+    background: #f7f7f9; /* light background */
+    color: #222;
+    min-height: 100vh; display: flex; flex-direction: column;
+}
+header, footer {
+    background: #e9e9ef;
+    color: #222;
+    border-bottom: 1px solid #ccc;
+}
+main, section { width: 100%}
+main {
+    padding:20px;
+    max-width:1100px;
+    margin:0 auto;
+}
