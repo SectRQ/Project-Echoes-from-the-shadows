@@ -130,6 +130,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  const recognizeToggle = document.getElementById('recognize-toggle');
+
+  function recognizeParam() {
+    return (recognizeToggle && recognizeToggle.checked) ? '&recognize=1' : '';
+  }
+
+  // ensure tiles refresh when user toggles recognition
+  if (recognizeToggle) {
+    recognizeToggle.addEventListener('change', function () {
+      try { refreshStreamsGrid(); } catch (e) { /* ignore */ }
+    });
+  }
+
   // Stream tile click/open viewer (delegated)
   document.addEventListener('click', function (ev) {
     const tile = ev.target.closest && ev.target.closest('.stream-tile');
@@ -143,7 +156,7 @@ document.addEventListener('DOMContentLoaded', function () {
     
     const encoded = encodeURIComponent(ip);
     // Request server-side recognition annotations via proxy
-    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}&recognize=1`;
+    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}${recognizeParam()}`;
     if (view) {
       view.src = streamUrlForViewer;
       if (viewContainer) show(viewContainer);

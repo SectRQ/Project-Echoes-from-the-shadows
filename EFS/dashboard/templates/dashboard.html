@@ -10,9 +10,16 @@
 {% block content %}
 <h2>Echoes From the Shadows</h2>
 <p>This is a our dashboard page.</p>
-<div style="text-align:right;margin-bottom:12px;">
-  <button id="theme-toggle" class="button">Switch to Light Mode</button>
-</div>
+      <div style="text-align:right;margin-bottom:12px;">
+        <button id="theme-toggle" class="button">Switch to Light Mode</button>
+      </div>
+
+      <!-- Stream controls -->
+      <div style="text-align:right;margin-bottom:8px;">
+        <label for="recognize-toggle" style="margin-right:8px;">
+          <input id="recognize-toggle" type="checkbox" checked> Server-side recognition
+        </label>
+      </div>
 {% endblock %}
 
 {% block after_main %}

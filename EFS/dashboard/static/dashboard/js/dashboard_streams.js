@@ -60,21 +60,20 @@ export function renderStreamsGrid(streams) {
     grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
     return;
   }
+  const rt = document.getElementById('recognize-toggle');
+  const rparam = (rt && rt.checked) ? '&recognize=1' : '';
   let html = '';
   for (const s of streams) {
-    // s may be a full URL or an IP; extract the IPv4 address if present
     const m = String(s).match(/\d{1,3}(?:\.\d{1,3}){3}/);
     const ipOnly = m ? m[0] : s;
     const encoded = encodeURIComponent(ipOnly);
-  html += `<div class="stream-tile" data-url="${ipOnly}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong>${ipOnly}</strong>
-              <div>
-                <button class="button remove-stream" data-url="${ipOnly}">Remove</button>
+    html += `<div class="stream-tile" data-url="${ipOnly}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong>${ipOnly}</strong>
+                <div><button class="button remove-stream" data-url="${ipOnly}">Remove</button></div>
               </div>
-            </div>
-            <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}&recognize=1" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
-          </div>`;
+              <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}${rparam}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
+            </div>`;
   }
   grid.innerHTML = html;
 }
