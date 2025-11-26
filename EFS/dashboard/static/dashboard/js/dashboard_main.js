@@ -49,6 +49,14 @@ document.addEventListener('DOMContentLoaded', function () {
     savedList.innerHTML = html;
   }
 
+ // Hide thumbnails inside stream tiles to avoid showing the same stream twice
+ function hideTileThumbnails() {
+   document.querySelectorAll('.stream-view').forEach(img => { img.style.display = 'none'; });
+ }
+ function showTileThumbnails() {
+   document.querySelectorAll('.stream-view').forEach(img => { img.style.display = ''; });
+ }
+
   // Scan button
   if (scanBtn) {
     scanBtn.addEventListener('click', async () => {
@@ -117,35 +125,52 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-    if (saveSnapshotBtn) {
-    saveSnapshotBtn.addEventListener('click', async function () {
-      if (!selectedIp) {
-        alert('Select a stream first to save a snapshot');
+    // Capture the current viewer image and upload it to the server (no server-side fetch)
+    saveSnapshotBtn.addEventListener('click', function () {
+      if (!view) {
+        alert('No stream viewer available to capture from');
         return;
       }
-      saveSnapshotBtn.disabled = true;
+      // draw current view into canvas and upload blob
       try {
-        const res = await fetch(window.location.origin + '/streams/capture/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken'),
-          },
-          body: JSON.stringify({ ip: selectedIp })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          alert('Failed to save snapshot: ' + (data.error || 'unknown'));
-        } else {
-          alert('Snapshot saved: ' + data.path);
-        }
-      } catch (e) {
-        alert('Request failed: ' + e);
-      } finally {
-        saveSnapshotBtn.disabled = false;
+        const width = view.naturalWidth || view.width || 640;
+        const height = view.naturalHeight || view.height || 480;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(view, 0, 0, width, height);
+        saveSnapshotBtn.disabled = true;
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            alert('Could not capture image (empty blob).');
+            saveSnapshotBtn.disabled = false;
+            return;
+          }
+          const fd = new FormData();
+          fd.append('image', blob, 'capture.jpg');
+          if (selectedIp) fd.append('ip', selectedIp);
+          try {
+            const res = await fetch(window.location.origin + '/streams/upload/', {
+              method: 'POST',
+              headers: { 'X-CSRFToken': getCookie('csrftoken') },
+              body: fd
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              alert('Failed to save snapshot: ' + (data && data.error ? data.error : 'unknown'));
+            } else {
+              alert('Snapshot saved: ' + data.path);
+            }
+          } catch (err) {
+            alert('Upload failed: ' + err);
+          } finally {
+            saveSnapshotBtn.disabled = false;
+          }
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        alert('Capture failed: ' + err);
       }
     });
-  }
 
   // Streams grid: remove/open stream
   document.addEventListener('click', function (ev) {
@@ -204,6 +229,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (view) {
       view.src = streamUrlForViewer;
       if (viewContainer) show(viewContainer);
+      // hide thumbnails so only the main viewer shows this stream
+      hideTileThumbnails();
     } else {
       console.warn('Stream viewer not present in DOM; saved stream URL for later:', streamUrlForViewer);
     }
@@ -236,6 +263,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (viewContainer) hide(viewContainer);
     if (toggleBtn) toggleBtn.textContent = 'Start Stream';
     streaming = false;
+    // restore thumbnails when main viewer is closed
+    showTileThumbnails();
   }
 
   if (toggleBtn) {
