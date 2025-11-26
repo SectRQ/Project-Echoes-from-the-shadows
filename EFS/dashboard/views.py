@@ -433,3 +433,86 @@ def camera_command(request):
         return JsonResponse({'ok': True, 'status_code': resp.status_code, 'text': resp.text})
     except Exception as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+
+@require_POST
+def capture_snapshot(request):
+    try:
+        data = json.loads(request.body.decode('utf-8') or '{}')
+        ip_or_url = (data.get('ip') or data.get('url') or '').strip()
+        if not ip_or_url:
+            raise ValueError("Missing ip/url")
+        camera_url = _build_camera_url_from_ip(ip_or_url)
+
+        p = urlparse(camera_url)
+        host = p.hostname
+        port = p.port or (80 if p.scheme == 'http' else 443)
+
+        # Quick TCP check to fail fast if camera unreachable
+        if not _tcp_connect_ok(host, port, timeout=3):
+            raise RuntimeError(f"TCP connect to {host}:{port} failed")
+
+        pictures_root = Path(settings.BASE_DIR) / 'pictures'
+        host_dir = pictures_root / f"{host}_{port}"
+        host_dir.mkdir(parents=True, exist_ok=True)
+
+        def try_stream(read_timeout):
+            resp = requests.get(camera_url, stream=True, timeout=(5, read_timeout))
+            stream = resp.raw
+            buf = b''
+            for _ in range(200):
+                chunk = stream.read(4096)
+                if not chunk:
+                    break
+                buf += chunk
+                start = buf.find(b'\xff\xd8')
+                end = buf.find(b'\xff\xd9')
+                if start != -1 and end != -1 and end > start:
+                    return buf[start:end+2], resp
+            return None, resp
+
+        jpg = None
+        resp = None
+        try:
+            jpg, resp = try_stream(8)
+        except requests.exceptions.ReadTimeout:
+            logger.info("ReadTimeout fetching %s, retrying with longer read timeout", camera_url)
+            try:
+                jpg, resp = try_stream(20)
+            except Exception:
+                logger.exception("Retry failed for %s", camera_url)
+                jpg = None
+
+        # fallback: try a non-stream GET which some cameras provide as a single JPEG
+        if jpg is None:
+            try:
+                resp = requests.get(camera_url, timeout=10)
+                content = resp.content or b''
+                if content.startswith(b'\xff\xd8') and content.endswith(b'\xff\xd9'):
+                    jpg = content
+            except Exception as exc:
+                logger.exception("Non-stream GET failed for %s: %s", camera_url, exc)
+                # Keep going to error return below
+
+        if jpg is None:
+            raise RuntimeError("No JPEG frame found from camera")
+
+        ts = int(time.time())
+        fname = host_dir / f"{host}_{port}_{ts}.jpg"
+        with open(fname, 'wb') as fo:
+            fo.write(jpg)
+        logger.info("Saved manual snapshot %s", fname)
+
+        # schedule background processing (reuse helper)
+        try:
+            t = threading.Thread(target=recognition.process_saved_image,
+                                 args=(str(fname), str(host_dir)),
+                                 kwargs={'max_width': 320, 'quality': 60, 'skip_pants': True},
+                                 daemon=True)
+            t.start()
+        except Exception:
+            logger.exception("Failed to spawn processing for %s", fname)
+
+        return JsonResponse({'ok': True, 'path': str(fname)})
+    except Exception as e:
+        logger.exception("capture_snapshot failed: %s", e)
+        return JsonResponse({'ok': False, 'error': str(e)}, status=400)

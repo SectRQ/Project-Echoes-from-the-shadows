@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams, camera_command
+from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams, camera_command, capture_snapshot
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -29,4 +29,5 @@ urlpatterns = [
     path('streams/add/', add_stream, name='streams-add'),
     path('streams/remove/', remove_stream, name='streams-remove'),
     path('streams/list/', list_streams, name='streams-list'),
+    path('streams/capture/', capture_snapshot, name='streams-capture'),
 ]

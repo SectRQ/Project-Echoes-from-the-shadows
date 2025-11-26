@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const scanBtn = document.getElementById('scan-network');
   const scanOut = document.getElementById('scan-output');
   const savedList = document.getElementById('saved-list');
+  const saveSnapshotBtn = document.getElementById('save-snapshot');
 
   let streaming = false;
   let selectedIp = null;
@@ -112,6 +113,36 @@ document.addEventListener('DOMContentLoaded', function () {
       } else if (btn && btn.id === 'clear-saved') {
         localStorage.removeItem('efs.savedHosts');
         renderSavedPanel();
+      }
+    });
+  }
+
+    if (saveSnapshotBtn) {
+    saveSnapshotBtn.addEventListener('click', async function () {
+      if (!selectedIp) {
+        alert('Select a stream first to save a snapshot');
+        return;
+      }
+      saveSnapshotBtn.disabled = true;
+      try {
+        const res = await fetch(window.location.origin + '/streams/capture/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+          },
+          body: JSON.stringify({ ip: selectedIp })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert('Failed to save snapshot: ' + (data.error || 'unknown'));
+        } else {
+          alert('Snapshot saved: ' + data.path);
+        }
+      } catch (e) {
+        alert('Request failed: ' + e);
+      } finally {
+        saveSnapshotBtn.disabled = false;
       }
     });
   }
