@@ -1,6 +1,7 @@
-import cv2
+import cv2, os, logging
 import numpy as np
 
+logger = logging.getLogger(__name__)
 # Load a built-in Haar cascade for face detection
 _face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
@@ -134,3 +135,29 @@ def annotate_frame(jpeg_bytes, max_width: int | None = 320, quality: int = 60, s
     if not ok:
         return jpeg_bytes
     return out.tobytes()
+
+def process_saved_image(path: str, out_dir: str | None = None,
+                        max_width: int | None = 320, quality: int = 60, skip_pants: bool = False):
+    """Load image at `path`, run annotate_frame on it and write annotated image next to it.
+       If out_dir is provided, write annotated file into out_dir.
+    """
+    try:
+        if not os.path.isfile(path):
+            logger.warning("process_saved_image: input missing %s", path)
+            return
+        with open(path, 'rb') as f:
+            data = f.read()
+        out = annotate_frame(data, max_width=max_width, quality=quality, skip_pants=skip_pants)
+        base = os.path.basename(path)
+        name, ext = os.path.splitext(base)
+        annotated_name = f"{name}_annotated.jpg"
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            target = os.path.join(out_dir, annotated_name)
+        else:
+            target = os.path.join(os.path.dirname(path), annotated_name)
+        with open(target, 'wb') as fo:
+            fo.write(out)
+        logger.info("Annotated saved image: %s", target)
+    except Exception as e:
+        logger.exception("Failed to process saved image %s: %s", path, e)

@@ -131,16 +131,29 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   const recognizeToggle = document.getElementById('recognize-toggle');
+  const snapshotToggle = document.getElementById('snapshot-toggle');
+  const snapshotIntervalEl = document.getElementById('snapshot-interval');
 
   function recognizeParam() {
     return (recognizeToggle && recognizeToggle.checked) ? '&recognize=1' : '';
   }
+  function snapshotInterval() {
+    if (!snapshotIntervalEl) return 5;
+    const v = Number(snapshotIntervalEl.value);
+    return (isFinite(v) && v > 0) ? v : 5;
+  }
+  function snapshotParam() {
+    return (snapshotToggle && snapshotToggle.checked)
+      ? ('&snapshot=1&snapshot_interval=' + encodeURIComponent(String(snapshotInterval())))
+      : '';
+  }
 
-  // ensure tiles refresh when user toggles recognition
+  // ensure tiles refresh when user toggles recognition/snapshot
   if (recognizeToggle) {
-    recognizeToggle.addEventListener('change', function () {
-      try { refreshStreamsGrid(); } catch (e) { /* ignore */ }
-    });
+    recognizeToggle.addEventListener('change', function () { try { refreshStreamsGrid(); } catch (e) {} });
+  }
+  if (snapshotToggle) {
+    snapshotToggle.addEventListener('change', function () { try { refreshStreamsGrid(); } catch (e) {} });
   }
 
   // Stream tile click/open viewer (delegated)
@@ -156,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     
     const encoded = encodeURIComponent(ip);
     // Request server-side recognition annotations via proxy
-    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}${recognizeParam()}`;
+    streamUrlForViewer = `${baseHost}/camera-proxy/?camera=${encoded}${recognizeParam()}${snapshotParam()}`;
     if (view) {
       view.src = streamUrlForViewer;
       if (viewContainer) show(viewContainer);

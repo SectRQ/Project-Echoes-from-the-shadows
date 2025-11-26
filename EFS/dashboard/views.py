@@ -4,7 +4,7 @@ from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt  # keep if you prefer to exempt; sample uses CSRF-safe fetch
 from pathlib import Path
-import re, scan_scapy, subprocess, requests, ipaddress, json, logging, socket
+import re, scan_scapy, subprocess, requests, ipaddress, json, logging, socket, time, threading, os
 from urllib.parse import unquote, urlparse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from . import recognition
@@ -172,6 +172,8 @@ def stream_proxy(request):
         return HttpResponse("Missing camera parameter", status=400)
 
     recognize = request.GET.get('recognize', '') == '1'
+    snapshot = request.GET.get('snapshot', '') == '1'
+    snapshot_interval = float(request.GET.get('snapshot_interval', '5.0'))
 
     try:
         camera_url = unquote(camera_param)
@@ -179,7 +181,6 @@ def stream_proxy(request):
     except Exception as exc:
         return HttpResponse(f'Invalid camera URL: {exc}', status=400)
 
-    # quick TCP connect check to fail fast when camera unreachable
     p = urlparse(camera_url)
     host = p.hostname
     port = p.port or (80 if p.scheme == 'http' else 443)
@@ -188,29 +189,75 @@ def stream_proxy(request):
         return HttpResponse(f'Unable to reach camera: TCP connect to {host}:{port} failed', status=502)
 
     try:
-        resp = requests.get(camera_url, stream=True, timeout=(5, 60))
+        # increase read timeout (connect timeout = 5s, read timeout = None => no read timeout)
+        # or use a larger value like (5, 120) if you prefer a bounded read timeout.
+
+        resp = requests.get(camera_url, stream=True, timeout=(5, None))
+        # resp = requests.get(camera_url, stream=True, timeout=(5, None))
+        # helper: open camera stream (connect timeout short, read timeout = None to avoid spurious ReadTimeouts)
+        def _open_stream():
+            return requests.get(camera_url, stream=True, timeout=(5, None))
+        resp = _open_stream()
     except requests.exceptions.RequestException as exc:
         logger.exception("Camera proxy request failed for %s", camera_url)
         return HttpResponse(f"Unable to reach camera: {exc}", status=502)
 
     ctype = resp.headers.get('Content-Type', '')
 
-    # If client didn't request recognition, proxy raw response body/stream directly
-    if not recognize:
+    # fast path: client didn't request recognition and no snapshot => stream raw
+    if not recognize and not snapshot:
         return StreamingHttpResponse(resp.iter_content(chunk_size=4096),
                                      content_type=resp.headers.get('Content-Type', 'application/octet-stream'))
 
-    # Client requested recognition -> attempt to parse MJPEG parts and annotate
+    # prepare snapshot folder if needed
+    pictures_root = Path(settings.BASE_DIR) / 'pictures'
+    host_dir = pictures_root / f"{host}_{port}"
+    if snapshot:
+        host_dir.mkdir(parents=True, exist_ok=True)
+
+    def schedule_processing(saved_path):
+        # spawn background thread to run recognition on the saved file
+        try:
+            t = threading.Thread(target=recognition.process_saved_image,
+                                 args=(saved_path, str(host_dir)),
+                                 kwargs={'max_width': 320, 'quality': 60, 'skip_pants': True},
+                                 daemon=True)
+            t.start()
+        except Exception:
+            logger.exception("Failed to spawn background processing for %s", saved_path)
+
+    # If MIME is multipart MJPEG, parse parts and optionally annotate + snapshot
     if 'multipart' in ctype:
         m = re.search(r'boundary=(.*)', ctype)
         boundary = m.group(1) if m else '--frame'
         boundary = boundary.strip().strip('"')
 
         def gen():
-            stream = resp.raw
+            stream_resp = resp
             buf = b''
+            last_snap = 0.0
+            retries = 0
             while True:
-                chunk = stream.read(4096)
+                try:
+                    chunk = stream_resp.raw.read(4096)
+                except requests.exceptions.ReadTimeout:
+                    logger.warning("ReadTimeout from camera %s, attempt reconnect (%d)", camera_url, retries + 1)
+                    retries += 1
+                    if retries > 3:
+                        logger.error("Exceeded reconnect retries for %s", camera_url)
+                        break
+                    # try to re-open stream and continue
+                    try:
+                        stream_resp = _open_stream()
+                        buf = b''  # reset buffer on reconnect
+                        continue
+                    except Exception as e:
+                        logger.exception("Reconnect failed to %s: %s", camera_url, e)
+                        time.sleep(0.5)
+                        continue
+                except Exception as e:
+                    logger.exception("Error reading stream from %s: %s", camera_url, e)
+                    break
                 if not chunk:
                     break
                 buf += chunk
@@ -219,25 +266,50 @@ def stream_proxy(request):
                 if start != -1 and end != -1 and end > start:
                     jpg = buf[start:end+2]
                     buf = buf[end+2:]
-                    try:
-                        annotated = recognition.annotate_frame(jpg, max_width=320, quality=60, skip_pants=True)
+                    # snapshot logic: save original jpg every snapshot_interval seconds
+                    if snapshot:
+                        now = time.time()
+                        if now - last_snap >= snapshot_interval:
+                            last_snap = now
+                            ts = int(now)
+                            fname = host_dir / f"{host}_{port}_{ts}.jpg"
+                            try:
+                                logger.info("Snapshot requested for %s:%s -> %s", host, port, fname)
+                                with open(fname, 'wb') as f:
+                                    f.write(jpg)
+                                schedule_processing(str(fname))
+                                logger.info("Saved snapshot %s", fname)
+                            except Exception:
+                                logger.exception("Failed to save snapshot %s", fname)
+                    # recognition annotate or forward
+                    if recognize:
+                        try:
+                            annotated = recognition.annotate_frame(jpg, max_width=320, quality=60, skip_pants=True)
+                            part = (b'--' + boundary.encode() + b'\r\n'
+                                    b'Content-Type: image/jpeg\r\n'
+                                    b'Content-Length: ' + str(len(annotated)).encode() + b'\r\n\r\n' +
+                                    annotated + b'\r\n')
+                            yield part
+                        except Exception:
+                            part = (b'--' + boundary.encode() + b'\r\n'
+                                    b'Content-Type: image/jpeg\r\n\r\n' + jpg + b'\r\n')
+                            yield part
+                    else:
+                        # not recognizing, but snapshot may be active -> forward original
                         part = (b'--' + boundary.encode() + b'\r\n'
                                 b'Content-Type: image/jpeg\r\n'
-                                b'Content-Length: ' + str(len(annotated)).encode() + b'\r\n\r\n' +
-                                annotated + b'\r\n')
-                        yield part
-                    except Exception:
-                        part = (b'--' + boundary.encode() + b'\r\n'
-                                b'Content-Type: image/jpeg\r\n\r\n' + jpg + b'\r\n')
+                                b'Content-Length: ' + str(len(jpg)).encode() + b'\r\n\r\n' +
+                                jpg + b'\r\n')
                         yield part
             yield (b'--' + boundary.encode() + b'--\r\n')
 
         return StreamingHttpResponse(gen(), content_type=f'multipart/x-mixed-replace; boundary={boundary}')
     else:
-        # Non-multipart stream: try extracting JPG frames, annotate and forward; fallback to raw
+        # Non-multipart: extract individual JPEGs if any and apply snapshot/recognize similarly
         def gen_single():
             stream = resp.raw
             buf = b''
+            last_snap = 0.0
             while True:
                 chunk = stream.read(4096)
                 if not chunk:
@@ -248,10 +320,26 @@ def stream_proxy(request):
                 if start != -1 and end != -1 and end > start:
                     jpg = buf[start:end+2]
                     buf = buf[end+2:]
-                    try:
-                        out = recognition.annotate_frame(jpg, max_width=320, quality=60, skip_pants=True)
-                        yield out
-                    except Exception:
+                    if snapshot:
+                        now = time.time()
+                        if now - last_snap >= snapshot_interval:
+                            last_snap = now
+                            ts = int(now)
+                            fname = host_dir / f"{host}_{port}_{ts}.jpg"
+                            try:
+                                with open(fname, 'wb') as f:
+                                    f.write(jpg)
+                                logger.info("Saved snapshot %s", fname)
+                                schedule_processing(str(fname))
+                            except Exception:
+                                logger.exception("Failed to save snapshot %s", fname)
+                    if recognize:
+                        try:
+                            out = recognition.annotate_frame(jpg, max_width=320, quality=60, skip_pants=True)
+                            yield out
+                        except Exception:
+                            yield jpg
+                    else:
                         yield jpg
             if buf:
                 yield buf

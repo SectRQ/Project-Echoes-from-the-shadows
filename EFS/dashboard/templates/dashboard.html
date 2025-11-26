@@ -17,8 +17,19 @@
       <!-- Stream controls -->
       <div style="text-align:right;margin-bottom:8px;">
         <label for="recognize-toggle" style="margin-right:8px;">
-          <input id="recognize-toggle" type="checkbox" checked> Server-side recognition
+          <input id="recognize-toggle" type="checkbox"> Server-side recognition
         </label>
+        <label for="snapshot-toggle" style="margin-left:12px;">
+          <input id="snapshot-toggle" type="checkbox"> Save snapshots (5s)
+        </label>
+        <!-- snapshot interval selector (seconds) -->
+       <label for="snapshot-interval" style="margin-left:8px;font-size:0.9rem;color:#999;">
+         Interval:
+         <select id="snapshot-interval" style="margin-left:4px;">
+           <option value="5">5s</option>
+           <option value="10" selected>10s</option>
+         </select>
+       </label>
       </div>
 {% endblock %}
 
