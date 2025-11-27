@@ -17,12 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams
+from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams, camera_command
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', dashboard, name='dashboard'),
     path('camera-proxy/', stream_proxy, name='camera-proxy'),
+    path('camera-cmd/', camera_command, name='camera-cmd'),
     path('scan-network/', scan_network, name='scan-network'),
     # stream pool API
     path('streams/add/', add_stream, name='streams-add'),

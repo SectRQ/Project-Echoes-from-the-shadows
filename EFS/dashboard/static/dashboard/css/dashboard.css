@@ -40,22 +40,35 @@
 }
 .saved-actions .remove-saved {
   background: linear-gradient(#2a0b0b,#2a0b0b);
-  border: 1px solid #3b3b3b;
-  color: #ffd6d6;
+  color: #fff;
   padding: 6px 8px;
   border-radius: 3px;
   cursor: pointer;
 }
 .saved-actions .remove-saved:hover {
   background: linear-gradient(#ff4c4c,#a80000);
-  border-color: #ff4c4c;
+  border-color: #2a0b0b;
   color: #fff;
 }
+
 .saved-controls { margin-top: 8px; }
 .clear-btn { background: #999; border: 0; color: #fff; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
 
 /* existing global .button style is in index.html; replicate or override minimal parts here if needed */
-.button { padding: 8px 12px; border: 0; background: #0e5107; color: #fff; border-radius: 4px; cursor: pointer; }
+.button { padding: 6px 8px; border: 0; background: #0e5107; color: #fff; border-radius: 4px; cursor: pointer; }
+.remove-stream {
+  background: linear-gradient(#2a0b0b,#2a0b0b);
+  color: #fff;
+  border: 1px solid #2a0b0b;
+  border-radius: 4px;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.remove-stream:hover {
+  background: linear-gradient(#ff4c4c,#a80000);
+}
 
 h2 {
   font-size: 2rem;

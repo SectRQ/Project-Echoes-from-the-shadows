@@ -3,58 +3,50 @@
 {% block title %}Dashboard - EFS{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+<link id="theme-dashboard-css" rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+<link id="theme-css" rel="stylesheet" href="{% static 'dashboard/css/base.css' %}">
 {% endblock %}
 
 {% block content %}
 <h2>Echoes From the Shadows</h2>
 <p>This is a our dashboard page.</p>
-
-<figure>
-  <div id="stream-container" class="image-container" style="display:none">
-      <div class="close" id="close-stream">×</div>
-
-      <!-- the stream will be set by JS -->
-      <img id="stream" crossorigin="anonymous" alt="camera stream">
-      <canvas id="capture-canvas" style="display:none"></canvas>
-  </div>
-
-  <figcaption class="figcaption">
-      <button id="toggle-stream" class="button">Start Stream</button>
-      <button id="get-still" class="button">Get Still</button>
-      <a id="save-still" href="#" class="button" download="capture.jpg">Save</a>
-  </figcaption>
-</figure>
-
-<!-- New: multi-stream grid -->
-<section id="streams-overview" style="margin-top:20px;">
-  <h3>Active Streams</h3>
-  <div id="streams-grid" class="streams-grid">
-    <!-- JS populates stream tiles here -->
-  </div>
-</section>
+<div style="text-align:right;margin-bottom:12px;">
+  <button id="theme-toggle" class="button">Switch to Light Mode</button>
+</div>
 {% endblock %}
 
 {% block after_main %}
-<section id="scan-section" class="scan-section">
-  <div class="container scan-container">
+<section class="main-flex">
+  <!-- Left: Network Scan Results -->
+  <div class="scan-container">
     <h2 class="scan-title">Network Scan Results</h2>
     <div class="scan-controls">
       <button id="scan-network" class="button">Scan Network</button>
       <div class="note">Note: UAC may appear on the host running the server</div>
     </div>
-
     <div id="scan-output" class="scan-output"></div>
   </div>
 
-  <!-- Saved hosts panel (side panel) -->
+  <!-- Center/Right: Saved Hosts -->
   <aside class="container saved-aside">
     <h3 class="saved-title">Saved Hosts</h3>
     <div id="saved-list" class="saved-list-panel"></div>
+    <div id="led-control">
+      <label for="led_intensity">LED Intensity</label>
+      <input type="range" id="led_intensity" min="0" max="255" value="0" class="default-action">
+    </div>
   </aside>
+
+  <!-- Rightmost: Streams Overview -->
+  <section id="streams-overview">
+    <h3>Active Streams</h3>
+    <div id="streams-grid" class="streams-grid"></div>
+    <canvas id="capture-canvas" style="display:none;"></canvas>
+    <a id="save-still" style="display:none;"></a>
+  </section>
 </section>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'dashboard/js/dashboard.js' %}"></script>
+  <script type="module" src="{% static 'dashboard/js/dashboard_main.js' %}"></script>
 {% endblock %}

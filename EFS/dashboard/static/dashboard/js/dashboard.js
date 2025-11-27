@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
   const baseHost = document.location.origin;
   const streamUrl = baseHost + '/camera-proxy';
+  const ledSlider = document.getElementById('led_intensity');
 
   const view = document.getElementById('stream');
   const viewContainer = document.getElementById('stream-container');
@@ -16,6 +17,44 @@ document.addEventListener('DOMContentLoaded', function () {
   const savedList = document.getElementById('saved-list');
 
   let streaming = false;
+  let selectedIp = null;
+
+  // helper: send LED intensity to backend proxy
+  async function sendLedIntensity(ip, value) {
+    if (!ip) return;
+    try {
+      const res = await fetch(baseHost + '/camera-cmd/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({ ip, intensity: Number(value) })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'request failed');
+      return data;
+    } catch (err) {
+      console.error('LED request failed', err);
+      alert('Failed to set LED: ' + err);
+    }
+  }
+  // LED slider change -> send to backend
+  if (!ledSlider) return;
+    ledSlider.addEventListener('input', async (ev) => {
+      const value = Number(ev.target.value);
+      try {
+        const res = await fetch('https://DASHBOARD_ORIGIN/camera-cmd/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip: window.location.hostname, intensity: value })
+        });
+        const data = await res.json();
+        if (!data.ok) console.error('Proxy failed:', data);
+      } catch (err) {
+        console.error('Proxy request error:', err);
+      }
+    });
 
   function getCookie(name) {
     const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
@@ -111,29 +150,31 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  function renderStreamsGrid(streams) {
-    const grid = document.getElementById('streams-grid');
-    if (!grid) return;
-    if (!streams || streams.length === 0) {
-      grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
-      return;
-    }
-    let html = '';
-    for (const s of streams) {
-      const encoded = encodeURIComponent(s);
-      html += `<div class="stream-tile" data-url="${s}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <small style="color:#cfcfcf">${s}</small>
-                  <div>
-                    <button class="button open-stream" data-url="${encoded}" style="margin-right:6px">Open</button>
-                    <button class="button remove-stream" data-url="${s}">Remove</button>
-                  </div>
-                </div>
-                <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
-              </div>`;
-    }
-    grid.innerHTML = html;
+function renderStreamsGrid(streams) {
+  const grid = document.getElementById('streams-grid');
+  if (!grid) return;
+  if (!streams || streams.length === 0) {
+    grid.innerHTML = '<div class="no-hosts">No active streams. Add streams from Saved Hosts.</div>';
+    return;
   }
+  let html = '';
+  for (const s of streams) {
+    // s may be a full URL or an IP; extract the IPv4 address if present
+    const m = String(s).match(/\d{1,3}(?:\.\d{1,3}){3}/);
+    const ipOnly = m ? m[0] : s;
+    const encoded = encodeURIComponent(ipOnly);
+  html += `<div class="stream-tile" data-url="${ipOnly}" style="display:inline-block;margin:8px;border:1px solid #222;padding:6px;background:#080809;border-radius:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <small style="color:#cfcfcf">${ipOnly}</small>
+              <div>
+                <button class="button remove-stream" data-url="${ipOnly}">Remove</button>
+              </div>
+            </div>
+            <img class="stream-view" src="${baseHost}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
+          </div>`;
+}
+  grid.innerHTML = html;
+}
 
   // refresh streams grid from server
   async function refreshStreamsGrid() {
@@ -171,15 +212,28 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!r.ok) alert('Failed to remove stream: ' + (r.error || 'unknown'));
         refreshStreamsGrid();
       });
-    } else if (btn.matches && btn.matches('.open-stream')) {
-      // Open the stream in the main single-view container
-      const encoded = btn.dataset.url;
-      if (!encoded) return;
-      const viewUrl = baseHost + '/camera-proxy/?camera=' + encoded;
-      view.src = viewUrl;
-      show(viewContainer);
+    }
+    const tile = ev.target.closest && ev.target.closest('.stream-tile');
+    if (tile) {
+      // ignore clicks on remove button inside tile
+      if (ev.target.matches && ev.target.matches('.remove-stream')) return;
+      const ip = tile.dataset.url || tile.dataset.ip;
+      if (!ip) return;
+      // mark selection
+      document.querySelectorAll('.stream-tile').forEach(t => t.style.outline = '');
+      tile.style.outline = '2px solid #2aa'; 
+      selectedIp = ip;
+      // show selected stream in main viewer via proxy (use IP only)
+      const encoded = encodeURIComponent(ip);
+      view.src = `${baseHost}/camera-proxy/?camera=${encoded}`;
+      viewContainer.style.display = '';
       toggleBtn.textContent = 'Stop Stream';
       streaming = true;
+      // enable LED control
+      if (ledSlider) {
+        ledSlider.disabled = false;
+        ledSlider.value = 0;
+      }
     }
   });
 
@@ -281,8 +335,8 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Start hidden and remove any direct src so we control loading via JS
-  viewContainer.style.display = 'none';
-  view.removeAttribute('src');
+  if (viewContainer) viewContainer.style.display = 'none';
+  if (view) view.removeAttribute('src');
 
   function show(container) { container.style.display = ''; }
   function hide(container) { container.style.display = 'none'; }
@@ -348,4 +402,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   closeBtn.addEventListener('click', stopStream);
+  if (closeBtn) {
+  closeBtn.addEventListener('click', stopStream);
+}
 });
