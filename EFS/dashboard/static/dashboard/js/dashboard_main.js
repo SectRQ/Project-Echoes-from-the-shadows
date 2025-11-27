@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let html = '<ul class="saved-list">';
     for (const h of list) {
       const href = 'http://' + h.ip + '/';
-      html += `<li class="saved-item"><div class="saved-info"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer"><strong class="saved-ip">${h.ip}</strong></a><div class="saved-mac">${h.mac}</div></div><div class="saved-actions"><button class="button add-stream" data-ip="${h.ip}" data-mac="${h.mac}">Add Stream</button><button class="button remove-saved" data-ip="${h.ip}">Remove</button></div></li>`;
+      html += `<li class="saved-item"><div class="saved-info"><a class="ip-link" href="${href}" target="_blank" rel="noopener noreferrer"><strong class="saved-ip">${h.ip}</strong></a><div class="saved-mac">${h.mac}</div></div><div class="saved-actions"><button class="button add-stream btn-primary" data-ip="${h.ip}" data-mac="${h.mac}">Add Stream</button><button class="button remove-saved btn-red" data-ip="${h.ip}">Remove</button></div></li>`;
     }
     html += '</ul><div class="saved-controls"><button id="clear-saved" class="button clear-btn">Clear All</button></div>';
     savedList.innerHTML = html;

@@ -76,7 +76,7 @@ export function renderStreamsGrid(streams) {
               </div>
               <img class="stream-view" src="${baseHost || window.location.origin}/camera-proxy/?camera=${encoded}" style="width:320px;height:240px;object-fit:cover;background:#000" crossorigin="anonymous" />
               <div style="margin-top:6px; display:flex; gap:8px; justify-content:flex-end;">
-                <button class="button get-still" data-ip="${ipOnly}">Capture</button>
+                <button class="button get-still btn-primary" data-ip="${ipOnly}">Capture</button>
               </div>
             </div>`;
   }

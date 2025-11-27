@@ -9,26 +9,39 @@
 
     <!-- moved inline styles into base.css -->
     <link rel="stylesheet" href="{% static 'dashboard/css/base.css' %}">
-
+    <script src="https://unpkg.com/lucide@latest"></script>
     {% block head_extra %}{% endblock %}
 </head>
 <body>
 <header>
-    <h1>{% block header %}EFS - Camera Dashboard{% endblock %}</h1>
+    <h1>{% block header %}Cameras{% endblock %}</h1>
+    <div class="switch-button">
+      <button id="theme-toggle" class="button btn-primary">Switch to Light Mode</button>
+    </div>
 </header>
 
-<main>
-    <div class="container">
-        {% block content %}{% endblock %}
-    </div>
-</main>
+<div class="layout">
+    <aside class="sidebar">
+        {% block sidebar %}{% endblock %}
+    </aside>
+
+    <main>
+        {% block after_main %}{% endblock %}
+    </main>
+</div>
+
+
 
 {# New block where pages can add full-width sections outside <main> #}
-{% block after_main %}{% endblock %}
+
 
 <footer>
     <small>{% block footer %}© EFS Project{% endblock %}</small>
 </footer>
 {% block scripts %}{% endblock %}
+
+<script>
+    lucide.createIcons();
+</script>
 </body>
 </html>
