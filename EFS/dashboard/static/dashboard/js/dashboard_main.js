@@ -127,6 +127,46 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!r.ok) alert('Failed to remove stream: ' + (r.error || 'unknown'));
         refreshStreamsGrid();
       });
+      return;
+    }
+
+    // Tile-level capture: delegated handler for per-tile "Capture" button
+    if (el.matches && el.matches('.get-still')) {
+      ev.stopPropagation();
+      const btn = el;
+      const tile = btn.closest && btn.closest('.stream-tile');
+      if (!tile) return;
+      const img = tile.querySelector && tile.querySelector('.stream-view');
+      if (!img) {
+        alert('Stream image not found');
+        return;
+      }
+      try {
+        const width = img.naturalWidth || img.width || 320;
+        const height = img.naturalHeight || img.height || 240;
+        if (!canvas || !saveLink) {
+          alert('Capture elements not available on this page.');
+          return;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            alert('Could not capture image (empty blob).');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          saveLink.href = url;
+          saveLink.download = `capture_${btn.dataset.ip || 'stream'}.jpg`;
+          saveLink.click();
+          setTimeout(() => URL.revokeObjectURL(url), 15000);
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        alert('Unable to capture still image: ' + err);
+      }
+      return;
     }
   });
 
