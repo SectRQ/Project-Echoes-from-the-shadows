@@ -150,3 +150,6 @@ def scan_network(request):
     finally:
         # no temp files created here; original code had cleanup for elevated-run temporary file
         pass
+    
+def audio_page(request):
+    return render(request, 'audio.html')

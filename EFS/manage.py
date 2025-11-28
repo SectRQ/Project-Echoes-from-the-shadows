@@ -3,10 +3,21 @@
 import os
 import sys
 
+# >>>>>>>>>>>>>>>>>>>> TOEVOEGING
+from mdns import start_mdns
+# <<<<<<<<<<<<<<<<<<<<<<
 
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'EFS.settings')
+
+    # >>>>>>>>>>>>>>>>>>>> TOEVOEGING
+    try:
+        start_mdns()
+    except Exception as e:
+        print("[mDNS] Kon mDNS niet starten:", e)
+    # <<<<<<<<<<<<<<<<<<<<<<
+
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
