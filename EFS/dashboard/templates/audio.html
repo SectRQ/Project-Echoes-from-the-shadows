@@ -4,7 +4,7 @@
 {% block title %}EFS Audio{% endblock %}
 {% block header %}EFS - Live Audio{% endblock %}
 
-{% block content %}
+{% block after_main %}
 <h2>Live Audio Stream</h2>
 
 
@@ -58,23 +58,13 @@
 
 {% block scripts %}
 <script src="{% static 'dashboard/js/audio.js' %}"></script>
-{% endblock %}
-
-{% block scripts2 %}
 <script>
 console.log("Audio Block 2 placeholder loaded");
 </script>
-{% endblock %}
-
-{% block scripts3 %}
 <script>
 console.log("Audio Block 3 placeholder loaded");
 </script>
-{% endblock %}
-
-{% block scripts4 %}
 <script>
 console.log("Audio Recording Block placeholder loaded");
-
 </script>
 {% endblock %}
