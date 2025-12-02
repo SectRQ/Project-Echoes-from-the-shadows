@@ -181,3 +181,6 @@ def camera_command(request):
         return JsonResponse({'ok': True, 'status_code': resp.status_code, 'text': resp.text})
     except Exception as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+    
+def audio_page(request):
+    return render(request, 'audio.html')

@@ -1,0 +1,80 @@
+{% extends "index.html" %}
+{% load static %}
+
+{% block title %}EFS Audio{% endblock %}
+{% block header %}EFS - Live Audio{% endblock %}
+
+{% block content %}
+<h2>Live Audio Stream</h2>
+
+
+<section class="container" id="audio-block-1" style="margin-bottom:20px;">
+    <h3>Audio Stream 1</h3>
+    <p>Status: <span id="audio-status">Connecting...</span></p>
+    <button id="start-btn">Start Audio</button>
+    <button id="stop-btn">Stop Audio</button>
+</section>
+
+
+<section class="container" id="audio-block-2" style="margin-bottom:20px;">
+    <h3>Audio Stream 2</h3>
+    <p>Status: <span id="audio-status-2">Idle</span></p>
+    <button id="start-btn-2">Start Audio</button>
+    <button id="stop-btn-2">Stop Audio</button>
+</section>
+
+
+<section class="container" id="audio-block-3" style="margin-bottom:20px;">
+    <h3>Audio Stream 3</h3>
+    <p>Status: <span id="audio-status-3">Idle</span></p>
+    <button id="start-btn-3">Start Audio</button>
+    <button id="stop-btn-3">Stop Audio</button>
+</section>
+
+
+<section class="container" id="audio-recording-block" style="margin-bottom:20px;">
+    <h3>Audio Recorder</h3>
+    <p>Status: <span id="record-status">Idle</span></p>
+    <button id="record-start-btn">Start Recording</button>
+    <button id="record-stop-btn">Stop Recording</button>
+</section>
+
+
+<section class="container" id="all-audio-ips" style="margin-bottom:20px;">
+    <h3>All Audio IPs</h3>
+    <ul id="audio-ip-list" class="saved-list">
+        <li class="no-hosts">No IPs yet</li>
+    </ul>
+</section>
+
+<section class="container" id="favorite-audio-ips" style="margin-bottom:20px;">
+    <h3>Favorite Audio IPs</h3>
+    <ul id="favorite-ip-list" class="saved-list">
+        <li class="no-saved">No favorites yet</li>
+    </ul>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'dashboard/js/audio.js' %}"></script>
+{% endblock %}
+
+{% block scripts2 %}
+<script>
+console.log("Audio Block 2 placeholder loaded");
+</script>
+{% endblock %}
+
+{% block scripts3 %}
+<script>
+console.log("Audio Block 3 placeholder loaded");
+</script>
+{% endblock %}
+
+{% block scripts4 %}
+<script>
+console.log("Audio Recording Block placeholder loaded");
+
+</script>
+{% endblock %}
