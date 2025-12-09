@@ -10,20 +10,19 @@ let recordingStartTime = 0;
 
 
 /* ============================================================
-   LIVE AUDIO CONNECT FUNCTION
+   CONNECT LIVE AUDIO
    ============================================================ */
 function connectAudio() {
     const status = document.getElementById("audio-status");
     const recStatus = document.getElementById("record-status");
-    const wsUrl = "ws://" + window.location.hostname + ":8000/ws/audio/";
+    const ipList = document.getElementById("audio-ip-list");
 
+    const wsUrl = "ws://" + window.location.hostname + ":8000/ws/audio/";
     ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
 
     ws.onopen = () => {
         status.innerText = "Connected";
-
-        // Recorder moet veranderen naar "Listening"
         recStatus.innerText = "Listening";
 
         if (!audioContext) {
@@ -32,16 +31,26 @@ function connectAudio() {
     };
 
     ws.onmessage = (event) => {
+        // TEXT DATA (IP LIST)
+        if (typeof event.data === "string") {
+            try {
+                const msg = JSON.parse(event.data);
+                if (msg.type === "ip_list") {
+                    updateIpList(msg.devices);
+                }
+            } catch (e) {}
+            return;
+        }
+
+        // AUDIO DATA
         if (!audioContext) return;
 
         const arrayBuffer = event.data;
 
-        // Save chunks while recording
         if (recording) {
             recordedChunks.push(arrayBuffer.slice(0));
         }
 
-        // Convert to Float32
         const sampleCount = arrayBuffer.byteLength / 2;
         const floatBuffer = new Float32Array(sampleCount);
         const dv = new DataView(arrayBuffer);
@@ -50,9 +59,9 @@ function connectAudio() {
             floatBuffer[i] = dv.getInt16(i * 2, true) / 32768;
         }
 
-        // Play audio
         const audioBuffer = audioContext.createBuffer(1, sampleCount, 44100);
         audioBuffer.getChannelData(0).set(floatBuffer);
+
         const src = audioContext.createBufferSource();
         src.buffer = audioBuffer;
         src.connect(audioContext.destination);
@@ -70,13 +79,31 @@ function connectAudio() {
 
 
 /* ============================================================
-   STOP LIVE AUDIO
+   UPDATE IP LIST (FRONTEND)
+   ============================================================ */
+function updateIpList(devices) {
+    const list = document.getElementById("audio-ip-list");
+    list.innerHTML = "";
+
+    if (devices.length === 0) {
+        list.innerHTML = `<li class="no-hosts">No IPs yet</li>`;
+        return;
+    }
+
+    devices.forEach(d => {
+        const item = document.createElement("li");
+        item.innerHTML = `<strong>${d.ip}</strong> — <span>${d.agent}</span>`;
+        list.appendChild(item);
+    });
+}
+
+
+/* ============================================================
+   STOP STREAM
    ============================================================ */
 function stopAudioStream() {
-    if (ws) {
-        ws.close();
-        ws = null;
-    }
+    if (ws) ws.close();
+    ws = null;
     document.getElementById("audio-status").innerText = "Disconnected";
 }
 
@@ -88,7 +115,6 @@ document.getElementById("record-start-btn").onclick = () => {
     recording = true;
     recordedChunks = [];
     recordingStartTime = Date.now();
-
     document.getElementById("record-status").innerText = "Recording...";
 };
 
@@ -100,13 +126,12 @@ document.getElementById("record-stop-btn").onclick = () => {
 
     const wavBlob = createWavFile(recordedChunks);
     const url = URL.createObjectURL(wavBlob);
-
     addRecordingToList(url, durationSec);
 };
 
 
 /* ============================================================
-   RECORDING DISPLAY
+   ADD RECORDING TO LIST
    ============================================================ */
 function addRecordingToList(url, durationSec) {
     const list = document.getElementById("recordings-list");
@@ -154,18 +179,18 @@ function createWavHeader(pcmDataLength, channels, sampleRate, bitsPerSample) {
     const blockAlign = (channels * bitsPerSample) / 8;
     const byteRate = sampleRate * blockAlign;
 
-    dv.setUint32(0, 0x46464952, true); // "RIFF"
+    dv.setUint32(0, 0x46464952, true);
     dv.setUint32(4, 36 + pcmDataLength, true);
-    dv.setUint32(8, 0x45564157, true); // "WAVE"
-    dv.setUint32(12, 0x20746d66, true); // "fmt "
-    dv.setUint32(16, 16, true);         // PCM
-    dv.setUint16(20, 1, true);          // PCM format
+    dv.setUint32(8, 0x45564157, true);
+    dv.setUint32(12, 0x20746d66, true);
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
     dv.setUint16(22, channels, true);
     dv.setUint32(24, sampleRate, true);
     dv.setUint32(28, byteRate, true);
     dv.setUint16(32, blockAlign, true);
     dv.setUint16(34, bitsPerSample, true);
-    dv.setUint32(36, 0x61746164, true); // "data"
+    dv.setUint32(36, 0x61746164, true);
     dv.setUint32(40, pcmDataLength, true);
 
     return header;
