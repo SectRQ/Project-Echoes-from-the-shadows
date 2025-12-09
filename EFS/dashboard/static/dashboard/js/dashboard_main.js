@@ -177,16 +177,42 @@ document.addEventListener('DOMContentLoaded', function () {
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => {
+        canvas.toBlob(async (blob) => {
           if (!blob) {
             alert('Could not capture image (empty blob).');
             return;
           }
-          const url = URL.createObjectURL(blob);
-          saveLink.href = url;
-          saveLink.download = `capture_${btn.dataset.ip || 'stream'}.jpg`;
-          saveLink.click();
-          setTimeout(() => URL.revokeObjectURL(url), 15000);
+          // filename with current date
+          const date = new Date().toISOString().slice(0,10);
+          const filename = `${date}_capture.jpg`;
+          saveLink.download = filename;
+
+          // Try uploading to server to save under media/captures/<date>/
+          try {
+            const form = new FormData();
+            form.append('file', blob, filename);
+            const resp = await fetch('/save-capture/', {
+              method: 'POST',
+              body: form,
+              headers: {
+                'X-CSRFToken': getCookie('csrftoken') || ''
+              }
+            });
+            const j = await resp.json();
+            if (!j.ok) throw new Error(j.error || 'server save failed');
+            // also trigger client download for convenience
+            const url = URL.createObjectURL(blob);
+            saveLink.href = url;
+            saveLink.click();
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+          } catch (err) {
+            // fallback: just trigger client download
+            console.error('Upload failed, falling back to client download:', err);
+            const url = URL.createObjectURL(blob);
+            saveLink.href = url;
+            saveLink.click();
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+          }
         }, 'image/jpeg', 0.92);
       } catch (err) {
         alert('Unable to capture still image: ' + err);

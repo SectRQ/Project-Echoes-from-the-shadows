@@ -184,3 +184,37 @@ def camera_command(request):
     
 def audio_page(request):
     return render(request, 'audio.html')
+
+
+@require_POST
+def save_capture(request):
+    """Accept an image upload (multipart/form-data 'file' or raw body) and save
+    it under MEDIA_ROOT / captures / <YYYY-MM-DD> / <YYYY-MM-DD>_capture.jpg
+    """
+    try:
+        # get image bytes
+        if request.FILES and 'file' in request.FILES:
+            f = request.FILES['file']
+            data = f.read()
+        else:
+            data = request.body or b''
+
+        if not data:
+            return JsonResponse({'ok': False, 'error': 'Empty upload'}, status=400)
+
+        from datetime import date
+        d = date.today().isoformat()
+        base = Path(getattr(settings, 'BASE_DIR', Path('.')))
+        media_root = base / 'media'
+        outdir = media_root / 'captures' / d
+        outdir.mkdir(parents=True, exist_ok=True)
+        filename = f"{d}_capture.jpg"
+        outpath = outdir / filename
+
+        with open(outpath, 'wb') as fh:
+            fh.write(data)
+
+        rel = outpath.relative_to(base)
+        return JsonResponse({'ok': True, 'path': str(rel)})
+    except Exception as e:
+        return JsonResponse({'ok': False, 'error': str(e)}, status=500)

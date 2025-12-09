@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams, camera_command, audio_page
+from dashboard.views import dashboard, stream_proxy, scan_network, add_stream, remove_stream, list_streams, camera_command, audio_page, save_capture
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -31,4 +31,5 @@ urlpatterns = [
     path('streams/list/', list_streams, name='streams-list'),
     # NEW AUDIO PAGE
     path('audio/', audio_page, name='audio'),
+    path('save-capture/', save_capture, name='save-capture'),
 ]
