@@ -4,6 +4,15 @@
 {% block title %}EFS Audio{% endblock %}
 {% block header %}EFS - Live Audio{% endblock %}
 
+{% block sidebar %}
+<nav>
+    <ul>
+        <li id="cameras"><a href="/"><i data-lucide="cctv" class="icon"></i></a></a></li>
+        <li id="microphones"><a href="/audio/"><i data-lucide="mic" class="icon"></i></a></li>
+    </ul>
+</nav>
+{% endblock %}
+
 {% block after_main %}
 <h2>Live Audio Stream</h2>
 

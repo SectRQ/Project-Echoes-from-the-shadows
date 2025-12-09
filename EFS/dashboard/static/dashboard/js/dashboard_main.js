@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const scanBtn = document.getElementById('scan-network');
   const scanOut = document.getElementById('scan-output');
   const savedList = document.getElementById('saved-list');
+  const turnOffBtn = document.getElementById('turn-system-off');
 
   let streaming = false;
   let selectedIp = null;
@@ -60,6 +61,30 @@ document.addEventListener('DOMContentLoaded', function () {
       } finally {
         scanBtn.disabled = false;
         scanBtn.textContent = 'Scan Network';
+      }
+    });
+  }
+
+  // Turn system off -> disable all buttons (and disable form controls)
+  if (turnOffBtn) {
+    turnOffBtn.addEventListener('click', function () {
+      try {
+        // Disable every button on the page
+        document.querySelectorAll('button').forEach(b => {
+          b.disabled = true;
+          if (b.classList) b.classList.add('disabled');
+        });
+        // Also disable common form controls to prevent interactions
+        document.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
+        // Update the Turn Off button text to instruct user how to re-enable
+        try {
+          turnOffBtn.textContent = 'Refresh the page to enable system again';
+          turnOffBtn.title = 'Reload the page to re-enable controls';
+        } catch (e) {
+          // ignore if text update fails for any reason
+        }
+      } catch (err) {
+        console.error('Failed to disable controls', err);
       }
     });
   }
